@@ -42,6 +42,11 @@ main{padding:34px 0 60px}
 .th-compras{background:radial-gradient(circle at 70% 30%,#2f6bff,#0d1530 70%)}
 .th-avalia{background:radial-gradient(circle at 30% 30%,#ff8a3d,#3a1206 72%)}
 .th-solar{background:linear-gradient(160deg,#ffcf4a,#ff8a00 45%,#0f3b2e 46%,#0b2a21)}
+.th-liberon{background:radial-gradient(circle at 75% 25%,#2f6bff,#05070c 70%)}
+.th-liberon .ic{font-family:var(--head);font-weight:700;font-size:44px;width:84px;height:84px;display:grid;place-items:center;background:#000;border:2px solid #2a2f3a;border-radius:18px}
+.th-mondo{background:radial-gradient(circle at 30% 30%,#d6402f,#1a0705 72%)}
+.th-romaksite{background:linear-gradient(135deg,#ffc21a 0 50%,#141518 50%)}
+.th-romaksite .ic{background:#141518;color:#ffc21a;font-family:'Arial Black',Impact,sans-serif;font-size:34px;width:72px;height:72px;display:grid;place-items:center;border:4px solid #ffc21a}
 .tag{position:absolute;left:12px;top:12px;background:rgba(0,0,0,.72);color:#fff;font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;padding:5px 9px;border-radius:99px;backdrop-filter:blur(6px)}
 .ext{position:absolute;right:12px;top:12px;background:rgba(0,0,0,.72);color:#fff;font-size:11px;padding:5px 8px;border-radius:99px}
 .body{padding:16px 16px 18px;display:flex;flex-direction:column;gap:8px;flex:1}
@@ -63,12 +68,12 @@ footer{border-top:1px solid var(--line);color:var(--muted);font-size:13px;paddin
     <div class="brand"><div class="logo">L</div><b>Liberon</b></div>
     <h1>Sites, sistemas e <span>automações</span> que trabalham pelo seu negócio.</h1>
     <p class="lead">Projetos e demonstrações feitos pela Liberon. Toque em um projeto para ver cada etapa.</p>
-    <div class="stats"><div><b>4</b><span>sistemas e produtos</span></div><div><b>3</b><span>sites de restaurantes</span></div><div><b>Búzios</b><span>e Região dos Lagos</span></div></div>
+    <div class="stats"><div><b>3</b><span>sistemas e produtos</span></div><div><b>9</b><span>sites criados</span></div><div><b>Búzios</b><span>e Região dos Lagos</span></div></div>
   </div>
 </header>
 
 <main class="w">
-  <div class="sec"><h2>Sistemas e projetos completos</h2><span>site + automação</span></div>
+  <div class="sec"><h2>Sistemas e automações</h2><span>site + automação</span></div>
   <div class="grid">
     <div class="p">
       <a class="thumb th-romak" href="romak-buzios-locacoes/"><span class="tag">Locadora de equipamentos</span><span class="ic">R</span></a>
@@ -105,14 +110,26 @@ footer{border-top:1px solid var(--line);color:var(--muted);font-size:13px;paddin
         <a class="go" href="https://avaliai.netlify.app" target="_blank" rel="noopener">Abrir projeto ↗</a>
       </div>
     </div>
-    <div class="p">
-      <a class="thumb th-solar" href="https://liberon-vitrine-energia-solar.netlify.app" target="_blank" rel="noopener"><span class="tag">Energia solar</span><span class="ext">abre em nova aba ↗</span><span class="ic">☀️</span></a>
-      <div class="body">
-        <h3><a href="https://liberon-vitrine-energia-solar.netlify.app" target="_blank" rel="noopener">Vitrine Energia Solar</a></h3>
-        <p>Site modelo para empresas de energia solar, pensado para transformar visitas em pedidos de orçamento.</p>
-        <a class="go" href="https://liberon-vitrine-energia-solar.netlify.app" target="_blank" rel="noopener">Abrir site ↗</a>
-      </div>
-    </div>
+  </div>
+
+  <div class="sec"><h2>Sites criados</h2><span>empresas e produtos</span></div>
+  <div class="grid three small">
+    <a class="p" href="https://liberon.netlify.app" target="_blank" rel="noopener">
+      <div class="thumb th-liberon"><span class="tag">Site institucional</span><span class="ext">abre em nova aba ↗</span><span class="ic">L</span></div>
+      <div class="body"><h3>Liberon</h3><p>Site da própria Liberon: soluções, método de trabalho, produtos, perguntas frequentes e contato.</p><span class="go">Abrir site ↗</span></div>
+    </a>
+    <a class="p" href="romak-buzios-locacoes/">
+      <div class="thumb th-romaksite"><span class="tag">Locadora</span><span class="ic">R</span></div>
+      <div class="body"><h3>Romak · 3 versões de site</h3><p>Essencial, Profissional e Premium, com catálogo, pedido de orçamento com CPF e endereço e envio pelo WhatsApp.</p><span class="go">Ver as versões →</span></div>
+    </a>
+    <a class="p" href="https://liberon-vitrine-energia-solar.netlify.app" target="_blank" rel="noopener">
+      <div class="thumb th-solar"><span class="tag">Energia solar</span><span class="ext">abre em nova aba ↗</span><span class="ic">☀️</span></div>
+      <div class="body"><h3>Vitrine Energia Solar</h3><p>Site modelo para empresas de energia solar, pensado para transformar visitas em pedidos de orçamento.</p><span class="go">Abrir site ↗</span></div>
+    </a>
+    <a class="p" href="https://gilded-paletas-7cd69e.netlify.app" target="_blank" rel="noopener">
+      <div class="thumb th-mondo"><span class="tag">Avalia Aí · cardápio</span><span class="ext">abre em nova aba ↗</span><span class="ic">🍣</span></div>
+      <div class="body"><h3>MondoKhan Gallery</h3><p>Cardápio interativo de restaurante japonês feito com o Avalia Aí: categorias, busca e destaques.</p><span class="go">Abrir cardápio ↗</span></div>
+    </a>
   </div>
 
   <div class="sec"><h2>Sites de restaurantes</h2><span>Búzios</span></div>
