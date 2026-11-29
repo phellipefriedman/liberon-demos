@@ -1,1 +1,136 @@
-<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="robots" content="noindex"><title>Liberon</title></head><body></body></html>
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex, nofollow">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Liberon · Projetos</title>
+<meta name="description" content="Projetos da Liberon: sites, sistemas e automações para negócios.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#07080b;--card:#11141b;--card-2:#171b24;--line:#232836;--text:#eef1f6;--muted:#97a0b2;--blue:#2f6bff;--blue-2:#6b95ff;--head:'Space Grotesk',Inter,system-ui,sans-serif}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:Inter,system-ui,sans-serif;background:var(--bg);color:var(--text);-webkit-font-smoothing:antialiased;min-height:100vh}
+a{color:inherit;text-decoration:none}
+.w{max-width:1120px;margin:0 auto;padding:0 18px}
+header{position:relative;overflow:hidden;padding:44px 0 36px;border-bottom:1px solid var(--line)}
+header::before{content:"";position:absolute;right:-120px;top:-160px;width:420px;height:420px;border-radius:50%;background:radial-gradient(circle,rgba(47,107,255,.35),transparent 65%)}
+.brand{display:flex;align-items:center;gap:12px;position:relative}
+.logo{width:46px;height:46px;background:#000;border:1.5px solid #2a2f3a;border-radius:11px;display:grid;place-items:center;font-family:var(--head);font-weight:700;font-size:26px;position:relative}
+.logo::after{content:"";position:absolute;right:8px;bottom:9px;width:8px;height:8px;border-radius:50%;background:var(--blue)}
+.brand b{font-family:var(--head);font-size:24px;font-weight:700}
+h1{font-family:var(--head);font-size:clamp(38px,9vw,68px);line-height:1;letter-spacing:-.02em;margin:26px 0 12px;position:relative;max-width:15ch}
+h1 span{color:var(--blue-2)}
+.lead{color:var(--muted);font-size:17px;max-width:56ch;position:relative}
+.stats{display:flex;gap:26px;flex-wrap:wrap;margin-top:24px;position:relative}
+.stats div b{font-family:var(--head);font-size:30px;display:block;line-height:1}
+.stats div span{color:var(--muted);font-size:13px}
+main{padding:34px 0 60px}
+.sec{display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin:8px 0 16px}
+.sec h2{font-family:var(--head);font-size:24px}
+.sec span{color:var(--muted);font-size:14px}
+.grid{display:grid;grid-template-columns:1fr;gap:14px;margin-bottom:40px}
+.p{background:var(--card);border:1px solid var(--line);border-radius:18px;overflow:hidden;display:flex;flex-direction:column;transition:transform .2s,border-color .2s,box-shadow .2s}
+.p:hover{transform:translateY(-3px);border-color:#34405a;box-shadow:0 18px 40px rgba(0,0,0,.4)}
+.thumb{height:150px;position:relative;display:grid;place-items:center;overflow:hidden}
+.thumb img{width:100%;height:100%;object-fit:cover}
+.thumb .ic{font-size:54px;filter:drop-shadow(0 8px 16px rgba(0,0,0,.35))}
+.th-romak{background:repeating-linear-gradient(-45deg,#ffc21a 0 22px,#141518 22px 44px)}
+.th-romak .ic{background:#141518;color:#ffc21a;font-family:'Arial Black',Impact,sans-serif;font-size:40px;width:84px;height:84px;display:grid;place-items:center;border:4px solid #ffc21a}
+.th-compras{background:radial-gradient(circle at 70% 30%,#2f6bff,#0d1530 70%)}
+.th-avalia{background:radial-gradient(circle at 30% 30%,#ff8a3d,#3a1206 72%)}
+.th-solar{background:linear-gradient(160deg,#ffcf4a,#ff8a00 45%,#0f3b2e 46%,#0b2a21)}
+.tag{position:absolute;left:12px;top:12px;background:rgba(0,0,0,.72);color:#fff;font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;padding:5px 9px;border-radius:99px;backdrop-filter:blur(6px)}
+.ext{position:absolute;right:12px;top:12px;background:rgba(0,0,0,.72);color:#fff;font-size:11px;padding:5px 8px;border-radius:99px}
+.body{padding:16px 16px 18px;display:flex;flex-direction:column;gap:8px;flex:1}
+.body h3{font-family:var(--head);font-size:21px;line-height:1.15}
+.body p{color:var(--muted);font-size:14.5px}
+.stages{display:flex;flex-wrap:wrap;gap:6px;margin-top:4px}
+.stages a{font-size:12.5px;font-weight:600;border:1px solid var(--line);background:var(--card-2);border-radius:99px;padding:6px 11px;transition:border-color .15s,background .15s}
+.stages a:hover{border-color:var(--blue);background:#1b2540}
+.go{margin-top:auto;padding-top:8px;font-weight:700;font-size:14px;color:var(--blue-2)}
+.small .thumb{height:170px}
+footer{border-top:1px solid var(--line);color:var(--muted);font-size:13px;padding:22px 0 34px;text-align:center}
+@media (min-width:700px){ .grid{grid-template-columns:repeat(2,1fr)} }
+@media (min-width:1000px){ .grid.three{grid-template-columns:repeat(3,1fr)} header{padding:70px 0 50px} }
+</style>
+</head>
+<body>
+<header>
+  <div class="w">
+    <div class="brand"><div class="logo">L</div><b>Liberon</b></div>
+    <h1>Sites, sistemas e <span>automações</span> que trabalham pelo seu negócio.</h1>
+    <p class="lead">Projetos e demonstrações feitos pela Liberon. Toque em um projeto para ver cada etapa.</p>
+    <div class="stats"><div><b>4</b><span>sistemas e produtos</span></div><div><b>3</b><span>sites de restaurantes</span></div><div><b>Búzios</b><span>e Região dos Lagos</span></div></div>
+  </div>
+</header>
+
+<main class="w">
+  <div class="sec"><h2>Sistemas e projetos completos</h2><span>site + automação</span></div>
+  <div class="grid">
+    <div class="p">
+      <a class="thumb th-romak" href="romak-buzios-locacoes/"><span class="tag">Locadora de equipamentos</span><span class="ic">R</span></a>
+      <div class="body">
+        <h3><a href="romak-buzios-locacoes/">Romak Búzios Locações</a></h3>
+        <p>Site em três versões e sistema de controle de locações: pedidos, aprovação, lembretes, cobrança e resumo diário no WhatsApp.</p>
+        <div class="stages">
+          <a href="romak-buzios-locacoes/essencial/">Site Essencial</a>
+          <a href="romak-buzios-locacoes/profissional/">Site Profissional</a>
+          <a href="romak-buzios-locacoes/premium/">Site Premium</a>
+          <a href="romak-buzios-locacoes/controle/">Sistema de controle</a>
+        </div>
+        <a class="go" href="romak-buzios-locacoes/">Ver projeto →</a>
+      </div>
+    </div>
+    <div class="p">
+      <a class="thumb th-compras" href="compras-hotelaria/"><span class="tag">Hotelaria</span><span class="ic">🧾</span></a>
+      <div class="body">
+        <h3><a href="compras-hotelaria/">Compras · Hotel Insólito</a></h3>
+        <p>Painel de compras do hotel: pedidos pelo WhatsApp, esteira em 7 etapas, cotação pelo custo total, aprovação, exceções de pagamento, orçamento por setor e envio ao TOTVS.</p>
+        <div class="stages">
+          <a href="compras-hotelaria/">Esteira de compras</a>
+          <a href="compras-hotelaria/#secOrc">Orçamento por setor</a>
+          <a href="compras-hotelaria/#secOC">OCs e TOTVS</a>
+        </div>
+        <a class="go" href="compras-hotelaria/">Ver demonstração →</a>
+      </div>
+    </div>
+    <div class="p">
+      <a class="thumb th-avalia" href="https://avaliai.netlify.app" target="_blank" rel="noopener"><span class="tag">Restaurantes</span><span class="ext">abre em nova aba ↗</span><span class="ic">⭐</span></a>
+      <div class="body">
+        <h3><a href="https://avaliai.netlify.app" target="_blank" rel="noopener">Avalia Aí</a></h3>
+        <p>Cardápio digital para restaurantes, com categorias, busca e destaques, e produtos e preços gerenciados pelo próprio restaurante.</p>
+        <a class="go" href="https://avaliai.netlify.app" target="_blank" rel="noopener">Abrir projeto ↗</a>
+      </div>
+    </div>
+    <div class="p">
+      <a class="thumb th-solar" href="https://liberon-vitrine-energia-solar.netlify.app" target="_blank" rel="noopener"><span class="tag">Energia solar</span><span class="ext">abre em nova aba ↗</span><span class="ic">☀️</span></a>
+      <div class="body">
+        <h3><a href="https://liberon-vitrine-energia-solar.netlify.app" target="_blank" rel="noopener">Vitrine Energia Solar</a></h3>
+        <p>Site modelo para empresas de energia solar, pensado para transformar visitas em pedidos de orçamento.</p>
+        <a class="go" href="https://liberon-vitrine-energia-solar.netlify.app" target="_blank" rel="noopener">Abrir site ↗</a>
+      </div>
+    </div>
+  </div>
+
+  <div class="sec"><h2>Sites de restaurantes</h2><span>Búzios</span></div>
+  <div class="grid three small">
+    <a class="p" href="madame-bardot-restaurante/">
+      <div class="thumb"><img src="madame-bardot-restaurante/img/foto-1-p.jpg" alt="" loading="lazy"><span class="tag">Restaurante</span></div>
+      <div class="body"><h3>Madame Bardot</h3><p>Restaurante à beira-mar no Triângulo de Búzios.</p><span class="go">Ver site →</span></div>
+    </a>
+    <a class="p" href="maria-italiana-ristorante-buzios/">
+      <div class="thumb"><img src="maria-italiana-ristorante-buzios/img/cliente-1-p.jpg" alt="" loading="lazy"><span class="tag">Ristorante</span></div>
+      <div class="body"><h3>Maria Italiana</h3><p>Pizza napolitana e massas, de frente para a baía.</p><span class="go">Ver site →</span></div>
+    </a>
+    <a class="p" href="pino-restaurante/">
+      <div class="thumb"><img src="pino-restaurante/img/cliente-1-p.jpg" alt="" loading="lazy"><span class="tag">Pizzaria</span></div>
+      <div class="body"><h3>Pino Restaurante</h3><p>Pizzaria com mesas na areia, na Rua das Pedras.</p><span class="go">Ver site →</span></div>
+    </a>
+  </div>
+</main>
+<footer>Liberon · tecnologia para pequenos e médios negócios · demonstrações com dados de exemplo</footer>
+</body>
+</html>
