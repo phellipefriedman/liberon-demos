@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex, nofollow">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Romak · Demonstração Liberon</title>
+<link href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@800;900&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--ink:#141518;--paper:#eeebe5;--safety:#ffc21a;--muted:#5f646d}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:Inter,system-ui,sans-serif;background:var(--paper);color:var(--ink);min-height:100vh}
+header{background:var(--ink);color:#fff;padding:36px 16px 30px}
+header::after{content:"";display:block;height:10px;margin:28px -16px -30px;background:repeating-linear-gradient(-45deg,var(--safety) 0 14px,var(--ink) 14px 28px)}
+.w{max-width:760px;margin:0 auto}
+small{color:var(--safety);font-weight:700;letter-spacing:.16em;text-transform:uppercase;font-size:12px}
+h1{font-family:'Big Shoulders Display',Impact,sans-serif;font-weight:900;font-size:clamp(46px,13vw,84px);line-height:.9;text-transform:uppercase;margin:10px 0}
+header p{color:#b9bec6;max-width:52ch}
+main{padding:28px 16px 48px}
+h2{font-family:'Big Shoulders Display',Impact,sans-serif;font-weight:900;font-size:28px;text-transform:uppercase;margin:22px 0 10px}
+.g{display:grid;gap:10px}
+a.c{display:flex;justify-content:space-between;align-items:center;gap:12px;background:#fff;border:2px solid var(--ink);padding:16px 18px;text-decoration:none;color:inherit;transition:transform .15s,box-shadow .15s}
+a.c:hover{transform:translateY(-2px);box-shadow:6px 6px 0 var(--safety)}
+a.c b{font-family:'Big Shoulders Display',Impact,sans-serif;font-size:26px;font-weight:900;text-transform:uppercase;display:block;line-height:1}
+a.c span{color:var(--muted);font-size:14px}
+a.c i{font-style:normal;font-weight:800;font-size:15px;white-space:nowrap}
+a.c.dark{background:var(--ink);color:#fff}a.c.dark span{color:#b9bec6}a.c.dark i{color:var(--safety)}
+footer{text-align:center;color:var(--muted);font-size:13px;padding:0 16px 30px}
+</style>
+</head>
+<body>
+<header><div class="w"><small>Demonstração · Liberon</small><h1>Romak Búzios Locações</h1><p>Proposta de site e de sistema de controle de locações. Todos os dados, valores e contatos são de exemplo.</p></div></header>
+<main class="w">
+<h2>1 · Site</h2>
+<div class="g">
+<a class="c" href="essencial/"><div><b>Essencial</b><span>Catálogo em uma página e pedido pelo WhatsApp</span></div><i>Abrir →</i></a>
+<a class="c" href="profissional/"><div><b>Profissional</b><span>Páginas separadas, ficha de cada equipamento, perguntas frequentes</span></div><i>Abrir →</i></a>
+<a class="c" href="premium/"><div><b>Premium</b><span>Português, inglês e espanhol, planejador de obra e galeria em tela cheia</span></div><i>Abrir →</i></a>
+</div>
+<h2>2 · Sistema de controle</h2>
+<div class="g">
+<a class="c dark" href="controle/"><div><b>Controle de locações</b><span>Pedidos, aprovação, lembretes, cobrança e resumo diário no WhatsApp</span></div><i>Abrir →</i></a>
+</div>
+</main>
+<footer>Desenvolvido por Liberon</footer>
+</body>
+</html>
