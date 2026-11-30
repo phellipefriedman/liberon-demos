@@ -637,5 +637,34 @@ document.getElementById('q').addEventListener('input', e => {
 document.addEventListener('keydown', e => { if (e.key === 'Escape') closeCart(); });
 renderCats(); renderChips(); tudo();
 </script>
+<script>
+/* ===== Busca automática do endereço pelo CEP (ViaCEP, gratuito) ===== */
+(function(){
+  const cep = document.getElementById('f-cep'); if (!cep) return;
+  const t = (x) => (typeof tr === 'function' ? tr(x) : x);
+  const st = document.createElement('small'); st.id = 'cep-status'; st.setAttribute('aria-live', 'polite');
+  st.style.cssText = 'display:block;font-size:12px;margin-top:4px;min-height:15px;color:#6b6659';
+  cep.insertAdjacentElement('afterend', st);
+  let ultimo = '';
+  async function buscar(){
+    const d = cep.value.replace(/\D/g, '');
+    if (d.length !== 8 || d === ultimo) { if (d.length < 8) { st.textContent = ''; ultimo = ''; } return; }
+    ultimo = d; st.style.color = '#6b6659'; st.textContent = t('Buscando endereço…');
+    try {
+      const ctl = new AbortController(), to = setTimeout(() => ctl.abort(), 6000);
+      const r = await fetch(`https://viacep.com.br/ws/${d}/json/`, {signal: ctl.signal}); clearTimeout(to);
+      const j = await r.json();
+      if (cep.value.replace(/\D/g, '') !== d) return;
+      if (j.erro) { st.style.color = '#b3261e'; st.textContent = t('CEP não encontrado. Confira o número ou preencha o endereço.'); return; }
+      const set = (id, v) => { const el = document.getElementById(id); if (el && v) { el.value = v; el.classList.remove('bad'); el.dispatchEvent(new Event('input', {bubbles:true})); } };
+      set('f-rua', j.logradouro); set('f-bairro', j.bairro); set('f-cidade', j.localidade + (j.uf ? ' – ' + j.uf : ''));
+      st.style.color = '#1f8a4c';
+      st.textContent = '✓ ' + [j.logradouro, j.bairro, j.localidade].filter(Boolean).join(', ') + (j.logradouro ? '' : ' · ' + t('complete a rua'));
+      const prox = document.getElementById(j.logradouro ? 'f-num' : 'f-rua'); if (prox && !prox.value) prox.focus();
+    } catch(e) { ultimo = ''; st.style.color = '#8a5d00'; st.textContent = t('Não deu para buscar o CEP agora. Preencha o endereço normalmente.'); }
+  }
+  cep.addEventListener('input', buscar); cep.addEventListener('blur', buscar);
+})();
+</script>
 </body>
 </html>
