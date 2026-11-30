@@ -27,6 +27,10 @@ input,select{font:inherit}
 .top{background:var(--ink);color:#fff;padding:14px 16px 0;position:sticky;top:0;z-index:20}
 .top::after{content:"";display:block;height:6px;margin:12px -16px 0;background:repeating-linear-gradient(-45deg,var(--safety) 0 10px,var(--ink) 10px 20px)}
 .top-row{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.user-box{display:flex;align-items:center;gap:8px;font-size:13px}.user-box .av{width:30px;height:30px;border-radius:50%;background:var(--safety,#ffc21a);color:#141518;display:grid;place-items:center;font-weight:800}.user-box small{display:block;color:#aab;font-size:11px}.user-box button{background:transparent;border:1px solid #555;color:#fff;border-radius:8px;padding:5px 9px;font:inherit;font-size:12px;cursor:pointer}
+@media(max-width:600px){.user-box>span:not(.av){display:none}.user-box{gap:5px}.user-box button{padding:4px 7px}}
+.hist{border-top:1px dashed #d8d3c8;padding-top:6px;margin-top:2px;font-size:12px;color:#6b6659;display:grid;gap:2px}.hist b{color:#141518;font-weight:600}
+#login{position:fixed;inset:0;z-index:100;background:#141518;display:grid;place-items:center;padding:20px;overflow:auto}#login[hidden]{display:none}.lg-box{background:#fff;color:#141518;border-radius:14px;max-width:420px;width:100%;padding:24px;box-shadow:0 20px 60px rgba(0,0,0,.5);border-top:8px solid #ffc21a}.lg-box h2{font-family:inherit;font-size:26px;margin:6px 0 4px}.lg-box p{color:#6b6659;font-size:14px;margin:0 0 14px}.lg-users{display:grid;gap:8px;margin-bottom:12px}.lg-users button{display:flex;gap:10px;align-items:center;text-align:left;border:2px solid #e4e0d6;background:#fff;border-radius:10px;padding:10px 12px;cursor:pointer;font:inherit}.lg-users button.on{border-color:#141518;background:#fff8e0}.lg-users i{width:34px;height:34px;border-radius:50%;background:#ffc21a;display:grid;place-items:center;font-style:normal;font-weight:800;flex:none}.lg-users small{display:block;color:#6b6659;font-size:12px}.lg-box label{font-size:13px;font-weight:600;display:block;margin-bottom:4px}.lg-box input{width:100%;border:2px solid #e4e0d6;border-radius:10px;padding:11px;font:inherit;font-size:16px;box-sizing:border-box}.lg-box .go{width:100%;margin-top:12px;background:#141518;color:#ffc21a;border:0;border-radius:10px;padding:13px;font:inherit;font-weight:800;font-size:15px;cursor:pointer;text-transform:uppercase;letter-spacing:.04em}.lg-err{color:#c0392b;font-size:13px;min-height:18px;margin-top:8px}.lg-hint{font-size:12px;color:#6b6659;margin-top:10px;background:#f6f4ef;border-radius:8px;padding:8px 10px}
 .brand{display:flex;align-items:center;gap:9px}
 .mark{width:34px;height:34px;background:var(--safety);color:var(--ink);display:grid;place-items:center;font-family:var(--display);font-weight:900;font-size:22px;clip-path:polygon(0 0,100% 0,100% 72%,72% 100%,0 100%)}
 .brand b{font-family:var(--display);font-weight:900;font-size:22px;letter-spacing:.06em;line-height:.9;display:block}
@@ -247,11 +251,25 @@ textarea{font:inherit}
 </style>
 </head>
 <body>
+<div id="login" hidden>
+  <div class="lg-box">
+    <div style="font-weight:900;letter-spacing:.06em">ROMAK · CONTROLE DE LOCAÇÕES</div>
+    <h2>Entrar</h2>
+    <p>Cada funcionário entra com o próprio usuário. Assim o sistema registra quem aprovou, negociou ou recusou cada pedido.</p>
+    <div class="lg-users" id="lg-users"></div>
+    <label for="lg-senha">Senha</label>
+    <input id="lg-senha" type="password" autocomplete="current-password" placeholder="Digite a senha" onkeydown="if(event.key==='Enter')entrar()">
+    <button class="go" onclick="entrar()">Entrar</button>
+    <div class="lg-err" id="lg-err" role="alert"></div>
+    <div class="lg-hint">Demonstração: a senha de todos os usuários é <b>1234</b>.</div>
+  </div>
+</div>
 <div class="app">
   <div class="demo">Demonstração do <b>sistema de controle</b> · feito por <b>Liberon</b> · dados e valores de exemplo</div>
   <div class="top">
     <div class="top-row">
       <div class="brand"><div class="mark">R</div><div><b>ROMAK</b><small>Controle de locações</small></div></div>
+      <div class="user-box" id="user-box"></div>
       <div class="when"><b id="hoje-txt"></b><span id="hora-txt"></span></div>
     </div>
   </div>
@@ -662,6 +680,7 @@ function pedCard(p){
     <div class="pacts"><button class="ap" onclick="aprovarPed(${p.id})">Aprovar</button><button class="ng" onclick="abrirPed(${p.id})">Negociar</button><button class="rc" onclick="abrirRec(${p.id})">Recusar</button></div>` : ''}
     ${p.status === 'recusado' ? `<div class="motivo">✕ Recusado: ${p.motivo}</div>` : ''}
     ${p.status === 'aprovado' ? `<div class="virou">✓ Aprovado e registrado nas locações</div>` : ''}
+    ${(p.hist || []).length ? `<div class="hist">${p.hist.slice(-3).map(h => `<span>🕓 ${h.t} · <b>${h.u}</b>: ${h.txt}</span>`).join('')}</div>` : ''}
   </div>`;
 }
 function renderPed(){
@@ -682,7 +701,7 @@ function renderPed(){
 }
 function irPed(f){ filtroPed = f; renderPed(); aba('ped'); }
 function destacar(id){ setTimeout(() => { const el = $(id); el && (el.classList.remove('flash'), void el.offsetWidth, el.classList.add('flash'), el.scrollIntoView({block:'center'})); }, 80); }
-function docPed(id, d){ PED.find(x => x.id === id).doc = d; render(); }
+function docPed(id, d){ const p = PED.find(x => x.id === id); p.doc = d; reg(p, 'marcou o CPF/CNPJ como ' + {ok:'liberado',no:'com restrição',nc:'não consultado'}[d]); render(); }
 
 function aprovarPed(id, silencioso){
   const p = PED.find(x => x.id === id);
@@ -693,7 +712,7 @@ function aprovarPed(id, silencioso){
   }
   const ini = difDias(p.inicio);
   p.itens.forEach(i => { const l = L(p.cli, p.tel, i.eq, i.qtd, p.per, ini, ini + PER[p.per].dias, p.doc, {pj:p.pj, ped:p.id}); l.valor = Math.round(l.valor * (1 - p.desc/100)); LOC.unshift(l); });
-  p.status = 'aprovado'; render();
+  p.status = 'aprovado'; reg(p, 'aprovou o pedido'); render();
   addMsg('p'+id, 'in', `Olá, ${primeiro(p.cli)}! ✅ Sua locação na Romak está confirmada:\n${itensTxt(p)}\n• Período: ${PER[p.per].nome.toLowerCase()}, de ${dm(p.inicio)} a ${dm(dia(ini + PER[p.per].dias))}\n• Valor: ${brl(pedValor(p))}${p.desc ? ` (com ${p.desc}% de desconto)` : ''}\n• Caução: ${brl(pedCaucao(p))}\n\nChave Pix: romak@exemplo.com.br\nUm dia antes do vencimento a gente te lembra por aqui. 😉`);
   if (!silencioso) toast(`Pedido #${id} aprovado e virou locação.${p.doc === 'no' ? ' Caução reforçada por restrição.' : ''} Cliente avisado no WhatsApp.`);
   return true;
@@ -755,7 +774,7 @@ function fecharSheets(){ ['ov','ped-sheet','rec-sheet'].forEach(k => $(k).classL
 function salvarPedido(aprovar){
   const f = lerForm();
   const p = P(tmpCanal, f.cli, f.tel, f.bairro, f.doc, f.itens, f.per, 0, 'novo', 'agora', {inicio:f.inicio, desc:f.desc, obs:f.obs});
-  PED.unshift(p); fecharSheets();
+  reg(p, 'cadastrou o pedido (' + CANAL[p.canal][1] + ')'); PED.unshift(p); fecharSheets();
   const ok = aprovar ? aprovarPed(p.id) : false;
   if (!aprovar) toast('Pedido salvo em Novos.');
   filtroPed = ok ? 'aprovado' : 'novo'; render(); aba('ped'); destacar('pd-'+p.id);
@@ -766,13 +785,13 @@ function aprovarAgora(){
   const ok = aprovarPed(p.id); filtroPed = ok ? 'aprovado' : p.status; render(); aba('ped'); destacar('pd-'+p.id);
 }
 function enviarProposta(){
-  const p = PED.find(x => x.id === editId); aplicarForm(p); p.status = 'negociacao'; fecharSheets(); render();
+  const p = PED.find(x => x.id === editId); aplicarForm(p); p.status = 'negociacao'; reg(p, 'enviou proposta de ' + brl(pedValor(p)) + (p.desc ? ` (${p.desc}% de desconto)` : '')); fecharSheets(); render();
   const k = 'p'+p.id, dev = dia(difDias(p.inicio) + PER[p.per].dias);
   aba('wa'); abrirChat(k);
   sistemaEnvia(k, `Olá, ${primeiro(p.cli)}! Aqui é a Romak. 😊\nSegue a proposta atualizada:\n${itensTxt(p)}\n• ${PER[p.per].nome}, de ${dm(p.inicio)} a ${dm(dev)}\n• Valor: ${brl(pedValor(p))}${p.desc ? ` (já com ${p.desc}% de desconto)` : ''}\n\n1️⃣ Aceito\n2️⃣ Quero ajustar`, () => {
     respostas[k] = [
       {txt:'1', acao: () => {
-        const ok = aprovarPed(p.id, true);
+        ATOR = primeiro(p.cli) + ' (cliente, WhatsApp)'; const ok = aprovarPed(p.id, true); ATOR = null;
         addMsg(k, 'sys', ok ? '✓ Cliente aceitou: pedido aprovado e locação registrada' : '⏳ Cliente aceitou. Falta o atendente liberar o CPF/CNPJ para aprovar');
         if (ok) toast('Cliente aceitou a proposta. Locação registrada!');
       }},
@@ -793,7 +812,7 @@ function abrirRec(id){
 function desenharMotivos(){ $('rec-motivos').innerHTML = MOTIVOS.map(m => `<button class="${recMotivo===m?'on':''}" onclick="recMotivo='${m}';desenharMotivos()">${m}</button>`).join(''); }
 function confirmarRec(){
   if (!recMotivo) { toast('Escolha o motivo da recusa.'); return; }
-  const p = PED.find(x => x.id === recId); p.status = 'recusado'; p.motivo = recMotivo; fecharSheets();
+  const p = PED.find(x => x.id === recId); p.status = 'recusado'; p.motivo = recMotivo; reg(p, 'recusou (' + recMotivo.toLowerCase() + ')'); fecharSheets();
   if ($('rec-aviso').checked && recMotivo !== 'Cliente desistiu') {
     const txt = recMotivo === 'Sem estoque'
       ? `Olá, ${primeiro(p.cli)}! Infelizmente não temos ${p.itens.map(i => EQ[i.eq].nome.toLowerCase()).join(' e ')} disponível para essa data. Assim que liberar, te avisamos por aqui. 🙏`
@@ -811,13 +830,46 @@ function pedidoSite(){
   aba('wa'); abrirChat('dono');
   sistemaEnvia('dono', `🆕 Novo pedido #${p.id} pelo site\n\n👤 ${p.cli} – ${p.bairro}\n${itensTxt(p)} – diária\n📅 Início: ${dm(p.inicio)}\n💰 ${brl(pedValor(p))}\n🔎 CPF 123.***.***-09: consultar antes de aprovar\n\n1️⃣ Aprovar (CPF consultado, sem restrição)\n2️⃣ Recusar\n3️⃣ Abrir no painel`, () => {
     respostas.dono = [
-      {txt:'1', lb:'1 · Aprovar', acao: () => { p.doc = 'ok'; const ok = aprovarPed(p.id, true); sistemaEnvia('dono', ok ? `✅ Pedido #${p.id} aprovado.\nLocação registrada, estoque atualizado e ${primeiro(p.cli)} já recebeu a confirmação no WhatsApp.` : `⚠️ Não deu para aprovar o pedido #${p.id}: confira o estoque no painel.`, () => { if (ok) { addMsg('dono', 'sys', '✓ Painel atualizado'); toast('Aprovado pelo WhatsApp. Tudo registrado!'); } }); }},
+      {txt:'1', lb:'1 · Aprovar', acao: () => { p.doc = 'ok'; ATOR = 'Dono (WhatsApp)'; const ok = aprovarPed(p.id, true); ATOR = null; sistemaEnvia('dono', ok ? `✅ Pedido #${p.id} aprovado.\nLocação registrada, estoque atualizado e ${primeiro(p.cli)} já recebeu a confirmação no WhatsApp.` : `⚠️ Não deu para aprovar o pedido #${p.id}: confira o estoque no painel.`, () => { if (ok) { addMsg('dono', 'sys', '✓ Painel atualizado'); toast('Aprovado pelo WhatsApp. Tudo registrado!'); } }); }},
       {txt:'2', lb:'2 · Recusar', acao: () => abrirRec(p.id)},
       {txt:'3', lb:'3 · Abrir no painel', acao: () => { irPed('novo'); destacar('pd-'+p.id); }}
     ]; desenharChat();
   });
 }
 
+
+/* ---- USUÁRIOS (demonstração; no sistema real o login é feito no banco de dados, com senha criptografada) ---- */
+const USERS = [
+  {id:'dono', nome:'Dono', papel:'Proprietário · vê e decide tudo'},
+  {id:'ana', nome:'Ana', papel:'Atendente'},
+  {id:'bruno', nome:'Bruno', papel:'Atendente'}
+];
+let USER = null, ATOR = null, lgSel = 'ana';
+const agoraHM = () => new Date().toLocaleTimeString('pt-BR', {hour:'2-digit', minute:'2-digit'});
+function reg(p, txt){ (p.hist ??= []).push({u: ATOR || (USER ? USER.nome : 'Sistema'), t: agoraHM(), txt}); }
+function desenharLogin(){
+  $('lg-users').innerHTML = USERS.map(u => `<button class="${lgSel===u.id?'on':''}" onclick="lgSel='${u.id}';desenharLogin();$('lg-senha').focus()"><i>${u.nome[0]}</i><span><b>${u.nome}</b><small>${u.papel}</small></span></button>`).join('');
+}
+function mostrarLogin(){ desenharLogin(); $('lg-senha').value = ''; $('lg-err').textContent = ''; $('login').hidden = false; }
+function entrar(){
+  if ($('lg-senha').value !== '1234') { $('lg-err').textContent = 'Senha incorreta.'; return; }
+  USER = USERS.find(u => u.id === lgSel);
+  try { localStorage.setItem('romak_user_demo', USER.id); } catch(e) {}
+  $('login').hidden = true; desenharUser(); toast(`Olá, ${USER.nome}! Tudo o que você fizer fica registrado com o seu nome.`);
+}
+function sair(){ try { localStorage.removeItem('romak_user_demo'); } catch(e) {} USER = null; desenharUser(); mostrarLogin(); }
+function desenharUser(){ $('user-box').innerHTML = USER ? `<span class="av">${USER.nome[0]}</span><span><b>${USER.nome}</b><small>${USER.papel.split(' ·')[0]}</small></span><button onclick="sair()">Sair</button>` : ''; }
+(function(){
+  let id = null; try { id = localStorage.getItem('romak_user_demo'); } catch(e) {}
+  USER = USERS.find(u => u.id === id) || null;
+  // histórico de exemplo nos pedidos já existentes
+  PED.forEach(p => {
+    if (p.status === 'recusado') p.hist = [{u: p.id % 2 ? 'Ana' : 'Bruno', t: '17:40', txt: 'recusou (' + p.motivo.toLowerCase() + ')'}];
+    if (p.status === 'negociacao') p.hist = [{u:'Bruno', t:'18:52', txt:'enviou proposta com desconto'}];
+    if (p.status === 'aprovado') p.hist = [{u:'Dono', t:'10:05', txt:'aprovou o pedido'}];
+  });
+  desenharUser(); if (!USER) mostrarLogin();
+})();
 render();
 
 /* ---- DEMONSTRAÇÃO: pedidos feitos no site (mesmo navegador) entram aqui ---- */
@@ -833,14 +885,14 @@ function pedidoDoSite(d0){
   const e = d.endereco || {}, hora = new Date(d.enviado_em || Date.now()).toLocaleTimeString('pt-BR', {hour:'2-digit', minute:'2-digit'});
   const pj = d.tipo === 'pj', cli = pj ? (d.razao_social || d.nome) : d.nome;
   return P('site', cli || 'Cliente do site', 'pelo WhatsApp', e.bairro || '—', 'nc', itens, per, ini, 'novo', 'hoje, ' + hora,
-    {pj, obs: `Obra: ${e.rua || ''}, ${e.numero || ''}${e.complemento ? ' – ' + e.complemento : ''}, ${e.bairro || ''}, ${e.cidade || ''}` + (pj && d.nome ? ` · Responsável: ${d.nome}` : ''), sid: d.sid, docNum: pj ? d.cnpj : d.cpf});
+    {pj, obs: `Obra: ${e.rua || ''}, ${e.numero || ''}${e.complemento ? ' – ' + e.complemento : ''}, ${e.bairro || ''}, ${e.cidade || ''}` + (pj && d.nome ? ` · Responsável: ${d.nome}` : ''), sid: d.sid, docNum: pj ? d.cnpj : d.cpf, hist: [{u:'Site', t:hora, txt:'pedido recebido'}]});
 }
 function avisarDono(p){
   aba('wa'); abrirChat('dono');
   const x = String(p.docNum || '').replace(/\D/g, ''), doc = !x ? 'Documento' : p.pj ? `CNPJ ${x.slice(0,2)}.***.***/****-${x.slice(-2)}` : `CPF ${x.slice(0,3)}.***.***-${x.slice(-2)}`;
   sistemaEnvia('dono', `🆕 Novo pedido #${p.id} pelo site\n\n👤 ${p.cli} – ${p.bairro}\n${itensTxt(p)} – ${PER[p.per].nome.toLowerCase()}\n📅 Início: ${dm(p.inicio)}\n💰 ${brl(pedValor(p))}\n🔎 ${doc}: consultar antes de aprovar\n\n1️⃣ Aprovar\n2️⃣ Recusar\n3️⃣ Abrir no painel para negociar`, () => {
     respostas.dono = [
-      {txt:'1', lb:'1 · Aprovar', acao: () => { p.doc = 'ok'; const ok = aprovarPed(p.id, true); sistemaEnvia('dono', ok ? `✅ Pedido #${p.id} aprovado.\nLocação registrada, estoque atualizado e ${primeiro(p.cli)} já recebeu a confirmação no WhatsApp.` : `⚠️ Não deu para aprovar o pedido #${p.id}: confira o estoque no painel.`, () => { if (ok) { addMsg('dono', 'sys', '✓ Painel atualizado'); toast('Aprovado pelo WhatsApp. Tudo registrado!'); } }); }},
+      {txt:'1', lb:'1 · Aprovar', acao: () => { p.doc = 'ok'; ATOR = 'Dono (WhatsApp)'; const ok = aprovarPed(p.id, true); ATOR = null; sistemaEnvia('dono', ok ? `✅ Pedido #${p.id} aprovado.\nLocação registrada, estoque atualizado e ${primeiro(p.cli)} já recebeu a confirmação no WhatsApp.` : `⚠️ Não deu para aprovar o pedido #${p.id}: confira o estoque no painel.`, () => { if (ok) { addMsg('dono', 'sys', '✓ Painel atualizado'); toast('Aprovado pelo WhatsApp. Tudo registrado!'); } }); }},
       {txt:'2', lb:'2 · Recusar', acao: () => abrirRec(p.id)},
       {txt:'3', lb:'3 · Abrir no painel', acao: () => { irPed('novo'); setTimeout(() => abrirPed(p.id), 250); }}
     ]; desenharChat();
