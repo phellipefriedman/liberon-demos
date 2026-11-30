@@ -675,12 +675,13 @@ function resumo(){
   const rev = Object.values(EQ).filter(e => e.locs >= e.lim);
   const linha = (l) => `• ${primeiro(l.cli)} – ${EQ[l.eq].nome.toLowerCase()}`;
   aba('wa'); abrirChat('dono');
-  sistemaEnvia('dono', `☀️ Bom dia! Resumo da Romak – ${dm(HOJE)}\n\n🆕 Pedidos aguardando: ${PED.filter(p => p.status === 'novo' || p.status === 'negociacao').length}\n📦 Na rua: ${at.reduce((s,l)=>s+l.qtd,0)} equipamentos em ${at.length} locações\n` +
+  const txt = (`☀️ Bom dia! Resumo da Romak – ${dm(HOJE)}\n\n🆕 Pedidos aguardando: ${PED.filter(p => p.status === 'novo' || p.status === 'negociacao').length}\n📦 Na rua: ${at.reduce((s,l)=>s+l.qtd,0)} equipamentos em ${at.length} locações\n` +
     `🔁 Devolvem hoje (${hj.length}):\n${hj.map(linha).join('\n') || '• nenhuma'}\n` +
     `⏰ Vencem amanhã (${am.length}): lembrete já enviado\n` +
     `🚨 Atrasados (${atr.length}):\n${atr.map(l => linha(l) + ` (${-difDias(l.dev)}d)`).join('\n') || '• nenhum'}\n` +
     (rev.length ? `🔧 Revisão: ${rev.map(e => e.nome.toLowerCase()).join(', ')}\n` : '') +
     `\nBom trabalho! 💪`);
+  sistemaEnvia('dono', txt); enviarWhatsDono(txt);
 }
 function passo(n){
   passosFeitos.add(n);
@@ -1002,14 +1003,18 @@ function renderDash(){
   const perdas = {}; PED.filter(p => p.status === 'recusado').forEach(p => perdas[p.motivo] = (perdas[p.motivo] || 0) + pedValor(p));
   linhas($('d-perda'), Object.entries(perdas).sort((a,b) => b[1] - a[1]).map(([m,v]) => [m, v, brl(v)]));
 }
+const WHATS_DONO = '5522988320874'; // número que recebe os relatórios e resumos (DDI 55 + DDD + número)
+function enviarWhatsDono(txt){ try { window.open(`https://wa.me/${WHATS_DONO}?text=${encodeURIComponent(txt)}`, '_blank'); } catch(e) {} }
 function relatorio(tipo){
   if (!ehDono()) return;
   const A = HOJE.getFullYear(), M = HOJE.getMonth(), D = HOJE.getDate(), pm = new Date(A, M - 1, 1);
   const ap = PED.filter(p => p.status === 'aprovado').length, rc = PED.filter(p => p.status === 'recusado').length, atr = LOC.filter(l => status(l) === 'atrasado');
   aba('wa'); abrirChat('dono');
-  if (tipo === 'dia') sistemaEnvia('dono', `📊 Relatório do dia – ${dm(HOJE)}\n\n💰 Faturado hoje: ${brl(fatHoje())}\n📅 Ontem: ${brl(HIST[iso(dia(-1))] || 0)}\n✅ Pedidos aprovados: ${ap}\n✕ Recusados: ${rc}\n🚨 Em atraso: ${atr.length}\n\nNo mês até agora: ${brl(fatMes(A, M))}`);
+  let txt;
+  if (tipo === 'dia') txt = `📊 Relatório do dia – ${dm(HOJE)}\n\n💰 Faturado hoje: ${brl(fatHoje())}\n📅 Ontem: ${brl(HIST[iso(dia(-1))] || 0)}\n✅ Pedidos aprovados: ${ap}\n✕ Recusados: ${rc}\n🚨 Em atraso: ${atr.length}\n\nNo mês até agora: ${brl(fatMes(A, M))}`;
   else { const at = fatMes(A, M), ant = fatMes(pm.getFullYear(), pm.getMonth(), D), v = ant ? Math.round((at/ant - 1) * 100) : 0;
-    sistemaEnvia('dono', `📈 Relatório do mês – ${HOJE.toLocaleDateString('pt-BR', {month:'long', year:'numeric'})}\n\n💰 Faturado até ${dm(HOJE)}: ${brl(at)}\n${v >= 0 ? '▲' : '▼'} ${Math.abs(v)}% vs. o mesmo período de ${MESN[pm.getMonth()]}\n🔮 Previsão: ${brl(Math.round(at / D * new Date(A, M + 1, 0).getDate() / 100) * 100)}\n🏆 Mais rentável: betoneira\n📉 Perdemos pedidos por: sem estoque e preço\n🚨 Em atraso: ${atr.length} locações\n\nO relatório completo fica no painel, aba Financeiro.`); }
+    txt = `📈 Relatório do mês – ${HOJE.toLocaleDateString('pt-BR', {month:'long', year:'numeric'})}\n\n💰 Faturado até ${dm(HOJE)}: ${brl(at)}\n${v >= 0 ? '▲' : '▼'} ${Math.abs(v)}% vs. o mesmo período de ${MESN[pm.getMonth()]}\n🔮 Previsão: ${brl(Math.round(at / D * new Date(A, M + 1, 0).getDate() / 100) * 100)}\n🏆 Mais rentável: betoneira\n📉 Perdemos pedidos por: sem estoque e preço\n🚨 Em atraso: ${atr.length} locações\n\nO relatório completo fica no painel, aba Financeiro.`; }
+  sistemaEnvia('dono', txt); enviarWhatsDono(txt);
 }
 
 /* ---- USUÁRIOS (demonstração; no sistema real o login é feito no banco de dados, com senha criptografada) ---- */
