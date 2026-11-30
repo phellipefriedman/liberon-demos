@@ -35,6 +35,8 @@ input,select{font:inherit}
 #v-dash .bar-row{grid-template-columns:7.5em minmax(0,1fr) auto}#v-dash .bar-row b{white-space:nowrap;text-align:right}
 .filtros{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr) minmax(0,1fr);gap:8px;margin-bottom:10px}.filtros input,.filtros select{font:inherit;font-size:15px;border:2px solid var(--ink);border-radius:10px;padding:9px 10px;background:#fff;min-width:0;width:100%}@media(max-width:600px){.filtros{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.filtros input{grid-column:1/-1}}
 .aud{display:flex;align-items:center;gap:8px;min-width:190px}.aud .pl{width:30px;height:30px;border-radius:50%;background:#1f8a4c;color:#fff;display:grid;place-items:center;font-size:12px;flex:none}.aud .wv{flex:1;height:22px;background:repeating-linear-gradient(90deg,#7a8a80 0 2px,transparent 2px 5px);-webkit-mask:linear-gradient(90deg,#000 0 100%);mask:radial-gradient(ellipse 100% 60% at 50% 50%,#000 60%,transparent 100%)}.aud small{font-size:11px;color:#667}.mimg{display:block;width:210px;max-width:100%;border-radius:6px;margin-bottom:4px;background:#fff}.mdoc{display:flex;gap:9px;align-items:center;background:rgba(0,0,0,.05);border-radius:7px;padding:8px 10px;min-width:200px}.mdoc i{font-style:normal;font-size:26px}.mdoc b{display:block;font-size:13px}.mdoc small{font-size:11px;color:#667}.sims .btn-ia{background:#2457c5;color:#fff}
+.sino{background:transparent;border:1px solid #555;color:#fff;border-radius:8px;padding:5px 8px;font:inherit;font-size:13px;cursor:pointer}.sino.on{border-color:var(--safety);color:var(--safety)}
+.aviso-novo{position:fixed;top:12px;left:50%;transform:translateX(-50%);z-index:90;background:#141518;color:#fff;border:3px solid var(--safety);border-radius:12px;padding:12px 14px;display:flex;gap:12px;align-items:center;box-shadow:0 12px 30px rgba(0,0,0,.35);width:min(420px,calc(100vw - 24px));cursor:pointer;animation:pop .25s ease both}.aviso-novo b{color:var(--safety);display:block}.aviso-novo small{color:#ccc;font-size:12.5px}.aviso-novo .ic{font-size:26px}
 .dash-acts{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}.lock{font-size:12.5px;background:#141518;color:#fff;border-radius:8px;padding:8px 10px;margin-bottom:12px}.lock b{color:var(--safety)}
 @media (min-width:900px){.tabs{grid-auto-flow:row;grid-auto-columns:auto;grid-template-columns:1fr}.dk{grid-template-columns:repeat(3,minmax(0,1fr))}.dash-2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 18px}}
 @media(max-width:600px){.user-box>span:not(.av){display:none}.user-box{gap:5px}.user-box button{padding:4px 7px}}
@@ -916,7 +918,7 @@ function confirmarRec(){
 /* ---- passo do roteiro: pedido do site chega no WhatsApp do dono ---- */
 function pedidoSite(){
   const p = P('site','Gabriel Souza','(22) 99845-6612','Ferradura','nc',[{eq:'compactador-sapo',qtd:1}],'d',1,'novo','agora',{obs:'Compactar o terreno para fazer a calçada'});
-  PED.unshift(p); render();
+  PED.unshift(p); render(); avisarNovoPedido(p, 'pelo site');
   aba('wa'); abrirChat('dono');
   sistemaEnvia('dono', `🆕 Novo pedido #${p.id} pelo site\n\n👤 ${p.cli} – ${p.bairro}\n${itensTxt(p)} – diária\n📅 Início: ${dm(p.inicio)}\n💰 ${brl(pedValor(p))}\n🔎 CPF 123.***.***-09: consultar antes de aprovar\n\n1️⃣ Aprovar (CPF consultado, sem restrição)\n2️⃣ Recusar\n3️⃣ Abrir no painel`, () => {
     respostas.dono = [
@@ -1080,11 +1082,42 @@ function simMidia(tipo){
     const livres = p.itens.map(i => { const l = EQ[i.eq].qtd - naRua(i.eq); return `• ${i.qtd > 1 ? i.qtd+'× ' : ''}${EQ[i.eq].nome} ${l >= i.qtd ? '✅ disponível' : `⚠️ só ${Math.max(0,l)} livre${l === 1 ? '' : 's'}`}`; }).join('\n');
     sistemaEnvia(k, `Olá, ${primeiro(p.cli)}! Aqui é a Romak. 😊 Entendi o seu pedido:\n${livres}\n• ${PER[p.per].nome}, a partir de ${dm(p.inicio)}\n• Valor estimado: ${brl(pedValor(p))}${p.casa ? '\n\nQue bom te ver de novo! ⭐' : ''}\n\n1️⃣ Está certo, pode seguir\n2️⃣ Quero ajustar`, () => {
       respostas[k] = [
-        {txt:'1', lb:'1 · Está certo', acao: () => { ATOR = primeiro(p.cli) + ' (cliente, WhatsApp)'; reg(p, 'confirmou o pedido'); ATOR = null; sistemaEnvia(k, 'Perfeito! Seu pedido já está com a nossa equipe para aprovação. Te avisamos por aqui. 👍', () => { addMsg(k, 'sys', `✓ Pedido #${p.id} está em Pedidos › Novos, esperando aprovação`); render(); toast(`Pedido #${p.id} criado pela IA a partir do WhatsApp.`); }); }},
+        {txt:'1', lb:'1 · Está certo', acao: () => { ATOR = primeiro(p.cli) + ' (cliente, WhatsApp)'; reg(p, 'confirmou o pedido'); ATOR = null; sistemaEnvia(k, 'Perfeito! Seu pedido já está com a nossa equipe para aprovação. Te avisamos por aqui. 👍', () => { addMsg(k, 'sys', `✓ Pedido #${p.id} está em Pedidos › Novos, esperando aprovação`); render(); avisarNovoPedido(p, 'pelo WhatsApp'); }); }},
         {txt:'2', lb:'2 · Quero ajustar', acao: () => sistemaEnvia(k, 'Sem problema! Um atendente já vai continuar com você por aqui. 👍', () => addMsg(k, 'sys', '✓ Atendente avisado para ajustar o pedido'))}
       ]; desenharChat();
     });
   }, 900);
+}
+
+/* ---- AVISO DE PEDIDO NOVO: som, notificação do navegador e vibração ---- */
+let somCtx = null, avisosOn = true;
+try { avisosOn = localStorage.getItem('romak_avisos') !== 'off'; } catch(e) {}
+function destravarSom(){ try { somCtx ??= new (window.AudioContext || window.webkitAudioContext)(); if (somCtx.state === 'suspended') somCtx.resume(); } catch(e) {} }
+document.addEventListener('pointerdown', destravarSom, {once:false, passive:true});
+function tocarSom(){
+  try { destravarSom(); const t0 = somCtx.currentTime;
+    [[880, 0], [1320, 0.16]].forEach(([f, dt]) => { const o = somCtx.createOscillator(), g = somCtx.createGain(); o.type = 'sine'; o.frequency.value = f;
+      g.gain.setValueAtTime(0.0001, t0 + dt); g.gain.exponentialRampToValueAtTime(0.35, t0 + dt + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t0 + dt + 0.28);
+      o.connect(g).connect(somCtx.destination); o.start(t0 + dt); o.stop(t0 + dt + 0.3); });
+  } catch(e) {}
+}
+function alternarAvisos(){
+  avisosOn = !avisosOn; try { localStorage.setItem('romak_avisos', avisosOn ? 'on' : 'off'); } catch(e) {}
+  if (avisosOn) { destravarSom(); tocarSom(); if ('Notification' in window && Notification.permission === 'default') Notification.requestPermission().then(() => desenharUser()); }
+  toast(avisosOn ? '🔔 Avisos ligados: som e notificação a cada pedido novo.' : '🔕 Avisos desligados.'); desenharUser();
+}
+let tituloOrig = document.title, piscar = null;
+function avisarNovoPedido(p, origem){
+  if (!avisosOn) return;
+  tocarSom();
+  try { navigator.vibrate && navigator.vibrate([180, 80, 180]); } catch(e) {}
+  const corpo = `${p.cli} · ${p.itens.map(i => (i.qtd > 1 ? i.qtd + '× ' : '') + EQ[i.eq].nome).join(', ')} · ${brl(pedValor(p))}`;
+  try { if ('Notification' in window && Notification.permission === 'granted') { const n = new Notification(`🆕 Novo pedido #${p.id} ${origem || ''}`.trim(), {body: corpo, tag: 'ped-' + p.id}); n.onclick = () => { window.focus(); irPed('novo'); destacar('pd-' + p.id); n.close(); }; } } catch(e) {}
+  document.querySelector('.aviso-novo')?.remove();
+  const el = document.createElement('div'); el.className = 'aviso-novo'; el.setAttribute('role', 'alert');
+  el.innerHTML = `<span class="ic">🔔</span><span><b>Novo pedido #${p.id} ${origem || ''}</b><small>${corpo}</small></span>`;
+  el.onclick = () => { el.remove(); irPed('novo'); destacar('pd-' + p.id); }; document.body.appendChild(el); setTimeout(() => el.remove(), 7000);
+  clearInterval(piscar); let k = 0; piscar = setInterval(() => { document.title = (k++ % 2) ? tituloOrig : `🔔 Novo pedido #${p.id}`; if (k > 12 || !document.hidden && k > 4) { clearInterval(piscar); document.title = tituloOrig; } }, 900);
 }
 
 /* ---- USUÁRIOS (demonstração; no sistema real o login é feito no banco de dados, com senha criptografada) ---- */
@@ -1106,10 +1139,11 @@ function entrar(){
   if (u.email ? ($('lg-email').value.trim().toLowerCase() !== u.email || $('lg-senha').value !== u.senha) : $('lg-senha').value !== '1234') { $('lg-err').textContent = u.email ? 'E-mail ou senha incorretos.' : 'Senha incorreta.'; return; }
   USER = u;
   try { localStorage.setItem('romak_user_demo', USER.id); } catch(e) {}
-  $('login').hidden = true; desenharUser(); render(); toast(`Olá, ${USER.nome}! Tudo o que você fizer fica registrado com o seu nome.`);
+  $('login').hidden = true; destravarSom(); try { if (avisosOn && 'Notification' in window && Notification.permission === 'default') Notification.requestPermission(); } catch(e) {}
+  desenharUser(); render(); toast(`Olá, ${USER.nome}! Tudo o que você fizer fica registrado com o seu nome.`);
 }
 function sair(){ try { localStorage.removeItem('romak_user_demo'); } catch(e) {} USER = null; desenharUser(); aba('hoje'); render(); mostrarLogin(); }
-function desenharUser(){ $('user-box').innerHTML = USER ? `<span class="av" ${USER.email?'style="background:#2f6bff;color:#fff"':''}>${USER.ini || USER.nome[0]}</span><span><b>${USER.nome}</b><small>${USER.papel.split(' ·')[0]}</small></span><button onclick="sair()">Sair</button>` : ''; }
+function desenharUser(){ $('user-box').innerHTML = USER ? `<span class="av" ${USER.email?'style="background:#2f6bff;color:#fff"':''}>${USER.ini || USER.nome[0]}</span><span><b>${USER.nome}</b><small>${USER.papel.split(' ·')[0]}</small></span><button class="sino ${avisosOn ? 'on' : ''}" onclick="alternarAvisos()" title="Avisos de pedido novo" aria-label="${avisosOn ? 'Desligar' : 'Ligar'} avisos de pedido novo">${avisosOn ? '🔔' : '🔕'}</button><button onclick="sair()">Sair</button>` : ''; }
 (function(){
   let id = null; try { id = localStorage.getItem('romak_user_demo'); } catch(e) {}
   USER = USERS.find(u => u.id === id) || null;
@@ -1158,7 +1192,7 @@ function importarSite(avisar){
   });
   if (!novos.length) return;
   render();
-  if (avisar) { toast('🆕 Novo pedido chegou pelo site!'); avisarDono(novos[novos.length - 1]); }
+  if (avisar) { avisarNovoPedido(novos[novos.length - 1], 'pelo site'); avisarDono(novos[novos.length - 1]); }
 }
 importarSite(false);
 window.addEventListener('storage', e => { if (e.key === CHAVE_SITE) importarSite(true); });
