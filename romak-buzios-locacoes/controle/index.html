@@ -34,6 +34,7 @@ input,select{font:inherit}
 .tip{position:absolute;pointer-events:none;background:#141518;color:#fff;font-size:12.5px;padding:6px 9px;border-radius:7px;white-space:nowrap;transform:translate(-50%,-110%);display:none;z-index:5}.tip b{color:var(--safety)}
 #v-dash .bar-row{grid-template-columns:7.5em minmax(0,1fr) auto}#v-dash .bar-row b{white-space:nowrap;text-align:right}
 .filtros{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr) minmax(0,1fr);gap:8px;margin-bottom:10px}.filtros input,.filtros select{font:inherit;font-size:15px;border:2px solid var(--ink);border-radius:10px;padding:9px 10px;background:#fff;min-width:0;width:100%}@media(max-width:600px){.filtros{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.filtros input{grid-column:1/-1}}
+.aud{display:flex;align-items:center;gap:8px;min-width:190px}.aud .pl{width:30px;height:30px;border-radius:50%;background:#1f8a4c;color:#fff;display:grid;place-items:center;font-size:12px;flex:none}.aud .wv{flex:1;height:22px;background:repeating-linear-gradient(90deg,#7a8a80 0 2px,transparent 2px 5px);-webkit-mask:linear-gradient(90deg,#000 0 100%);mask:radial-gradient(ellipse 100% 60% at 50% 50%,#000 60%,transparent 100%)}.aud small{font-size:11px;color:#667}.mimg{display:block;width:210px;max-width:100%;border-radius:6px;margin-bottom:4px;background:#fff}.mdoc{display:flex;gap:9px;align-items:center;background:rgba(0,0,0,.05);border-radius:7px;padding:8px 10px;min-width:200px}.mdoc i{font-style:normal;font-size:26px}.mdoc b{display:block;font-size:13px}.mdoc small{font-size:11px;color:#667}.sims .btn-ia{background:#2457c5;color:#fff}
 .dash-acts{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}.lock{font-size:12.5px;background:#141518;color:#fff;border-radius:8px;padding:8px 10px;margin-bottom:12px}.lock b{color:var(--safety)}
 @media (min-width:900px){.tabs{grid-auto-flow:row;grid-auto-columns:auto;grid-template-columns:1fr}.dk{grid-template-columns:repeat(3,minmax(0,1fr))}.dash-2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 18px}}
 @media(max-width:600px){.user-box>span:not(.av){display:none}.user-box{gap:5px}.user-box button{padding:4px 7px}}
@@ -348,6 +349,9 @@ textarea{font:inherit}
         <button class="btn btn-wa" onclick="passo(3)">▶ Simular lembrete de véspera</button>
         <button class="btn btn-d" onclick="passo(4)">▶ Simular cobrança de atraso</button>
         <button class="btn btn-d" onclick="passo(5)">▶ Simular resumo das 7h</button>
+        <button class="btn btn-ia" onclick="simMidia('audio')">🎤 Cliente pede por áudio</button>
+        <button class="btn btn-ia" onclick="simMidia('foto')">📷 Cliente manda foto</button>
+        <button class="btn btn-ia" onclick="simMidia('arquivo')">📄 Cliente manda arquivo</button>
       </div>
       <div class="sec"><h2>Conversas</h2></div>
       <div class="convs" id="convs"></div>
@@ -602,7 +606,7 @@ function renderConvs(){
   $('convs').innerHTML = ids.sort((a,b) => (CHATS[b].at||0) - (CHATS[a].at||0)).map(k => {
     const m = CHATS[k].msgs, ult = m[m.length-1], dono = k === 'dono', nomeC = dono ? null : quem(k);
     return `<button class="conv" onclick="abrirChat('${k}')"><div class="av ${dono?'owner':''}">${dono ? 'R' : nomeC[0]}</div>
-      <div class="mid"><b>${dono ? 'Dono da Romak (você)' : nomeC}</b><p>${ult.txt.split('\n')[0]}</p></div>${naoLidas.has(k) ? '<span class="badge">1</span>' : ''}</button>`;
+      <div class="mid"><b>${dono ? 'Dono da Romak (você)' : nomeC}</b><p>${(ult.prev || ult.txt).split('\n')[0]}</p></div>${naoLidas.has(k) ? '<span class="badge">1</span>' : ''}</button>`;
   }).join('');
 }
 function render(){ renderHoje(); renderPed(); renderLoc(); renderEst(); renderConvs(); renderCli(); renderDash(); }
@@ -630,8 +634,8 @@ function renovar(id, silencioso){
 function revisar(id){ EQ[id].locs = 0; render(); toast(`🔧 ${EQ[id].nome} marcado como revisado.`); }
 
 /* ======== WHATSAPP SIMULADO ======== */
-function addMsg(k, lado, txt){
-  CHATS[k] ??= {msgs:[]}; CHATS[k].msgs.push({lado, txt, hora: hora()}); CHATS[k].at = Date.now();
+function addMsg(k, lado, txt, prev){
+  CHATS[k] ??= {msgs:[]}; CHATS[k].msgs.push({lado, txt, prev, hora: hora()}); CHATS[k].at = Date.now();
   if (chatAberto !== k) naoLidas.add(k);
   if (chatAberto === k) desenharChat(true);
   renderConvs();
@@ -1049,6 +1053,38 @@ function relatorio(tipo){
   else { const at = fatMes(A, M), ant = fatMes(pm.getFullYear(), pm.getMonth(), D), v = ant ? Math.round((at/ant - 1) * 100) : 0;
     txt = `📈 Relatório do mês – ${HOJE.toLocaleDateString('pt-BR', {month:'long', year:'numeric'})}\n\n💰 Faturado até ${dm(HOJE)}: ${brl(at)}\n${v >= 0 ? '▲' : '▼'} ${Math.abs(v)}% vs. o mesmo período de ${MESN[pm.getMonth()]}\n🔮 Previsão: ${brl(Math.round(at / D * new Date(A, M + 1, 0).getDate() / 100) * 100)}\n🏆 Mais rentável: betoneira\n📉 Perdemos pedidos por: sem estoque e preço\n🚨 Em atraso: ${atr.length} locações\n\nO relatório completo fica no painel, aba Financeiro.`; }
   sistemaEnvia('dono', txt); enviarWhatsDono(txt);
+}
+
+/* ---- WhatsApp com IA: entende áudio, foto e arquivo (simulação) ---- */
+function simMidia(tipo){
+  const C = {
+    audio: {cli:'Marcelo Duarte', tel:'(22) 99851-3307', bairro:'Geribá', itens:[{eq:'betoneira',qtd:1},{eq:'vibrador-concreto',qtd:1}], per:'s', ini:4,
+      bolha:`<span class="aud"><span class="pl">▶</span><span class="wv"></span><small>0:18</small></span>`, prev:'🎤 Áudio (0:18)',
+      nota:'🎧 A IA transcreveu o áudio: "Oi, bom dia! Queria alugar uma betoneira e um vibrador de concreto a partir de sexta, por uma semana. Vou bater uma laje lá em Geribá."',
+      hist:'entendeu o áudio e montou o pedido', obs:'Pedido feito por áudio no WhatsApp: laje em Geribá'},
+    foto: {cli:'Patrícia Gomes', tel:'(22) 99874-1290', bairro:'Rasa', itens:[{eq:'compactador-sapo',qtd:1}], per:'d', ini:1,
+      bolha:`${FOTOS['compactador-sapo'] ? `<img class="mimg" src="${FOTOS['compactador-sapo']}" alt="Foto enviada pelo cliente">` : ''}Vocês têm essa máquina? Preciso pra amanhã, pra compactar o terreno.`, prev:'📷 Foto: Vocês têm essa máquina?',
+      nota:'🖼️ A IA reconheceu na foto: compactador de solo (sapo).',
+      hist:'reconheceu o equipamento pela foto e montou o pedido', obs:'Cliente mandou foto do equipamento pelo WhatsApp'},
+    arquivo: {cli:'Construtora Litoral Ltda', tel:'(22) 2623-0000', bairro:'Centro', pj:true, itens:[{eq:'escora-metalica',qtd:30},{eq:'andaime-tubular',qtd:2},{eq:'betoneira',qtd:1}], per:'m', ini:3,
+      bolha:`<span class="mdoc"><i>📄</i><span><b>lista-equipamentos-obra.pdf</b><small>PDF · 2 páginas · 184 KB</small></span></span>`, prev:'📄 lista-equipamentos-obra.pdf',
+      nota:'📄 A IA leu o arquivo e encontrou 3 itens: 30 escoras metálicas, 2 torres de andaime tubular e 1 betoneira, por um mês.',
+      hist:'leu o arquivo PDF e montou o pedido', obs:'Lista de equipamentos enviada em PDF pelo WhatsApp'}
+  }[tipo];
+  const p = P('whatsapp', C.cli, C.tel, C.bairro, 'nc', C.itens, C.per, C.ini, 'novo', 'agora', {pj: !!C.pj, obs: C.obs, hist: [{u:'IA do WhatsApp', t: agoraHM(), txt: C.hist}]});
+  reconhecer(p); PED.unshift(p); render();
+  const k = 'p' + p.id; aba('wa'); abrirChat(k);
+  addMsg(k, 'out', C.bolha, C.prev);
+  setTimeout(() => {
+    addMsg(k, 'sys', C.nota);
+    const livres = p.itens.map(i => { const l = EQ[i.eq].qtd - naRua(i.eq); return `• ${i.qtd > 1 ? i.qtd+'× ' : ''}${EQ[i.eq].nome} ${l >= i.qtd ? '✅ disponível' : `⚠️ só ${Math.max(0,l)} livre${l === 1 ? '' : 's'}`}`; }).join('\n');
+    sistemaEnvia(k, `Olá, ${primeiro(p.cli)}! Aqui é a Romak. 😊 Entendi o seu pedido:\n${livres}\n• ${PER[p.per].nome}, a partir de ${dm(p.inicio)}\n• Valor estimado: ${brl(pedValor(p))}${p.casa ? '\n\nQue bom te ver de novo! ⭐' : ''}\n\n1️⃣ Está certo, pode seguir\n2️⃣ Quero ajustar`, () => {
+      respostas[k] = [
+        {txt:'1', lb:'1 · Está certo', acao: () => { ATOR = primeiro(p.cli) + ' (cliente, WhatsApp)'; reg(p, 'confirmou o pedido'); ATOR = null; sistemaEnvia(k, 'Perfeito! Seu pedido já está com a nossa equipe para aprovação. Te avisamos por aqui. 👍', () => { addMsg(k, 'sys', `✓ Pedido #${p.id} está em Pedidos › Novos, esperando aprovação`); render(); toast(`Pedido #${p.id} criado pela IA a partir do WhatsApp.`); }); }},
+        {txt:'2', lb:'2 · Quero ajustar', acao: () => sistemaEnvia(k, 'Sem problema! Um atendente já vai continuar com você por aqui. 👍', () => addMsg(k, 'sys', '✓ Atendente avisado para ajustar o pedido'))}
+      ]; desenharChat();
+    });
+  }, 900);
 }
 
 /* ---- USUÁRIOS (demonstração; no sistema real o login é feito no banco de dados, com senha criptografada) ---- */
