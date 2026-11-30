@@ -1044,7 +1044,8 @@ function renderDash(){
   linhas($('d-perda'), Object.entries(perdas).sort((a,b) => b[1] - a[1]).map(([m,v]) => [m, v, brl(v)]));
 }
 const WHATS_DONO = '5522988320874'; // número que recebe os relatórios e resumos (DDI 55 + DDD + número)
-function enviarWhatsDono(txt){ try { window.open(`https://wa.me/${WHATS_DONO}?text=${encodeURIComponent(txt)}`, '_blank'); } catch(e) {} }
+const linkWhats = (num, txt) => (/Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent) ? `https://wa.me/${num}?text=` : `https://web.whatsapp.com/send?phone=${num}&text=`) + encodeURIComponent(txt);
+function enviarWhatsDono(txt){ try { window.open(linkWhats(WHATS_DONO, txt), 'whatsapp'); } catch(e) {} }
 function relatorio(tipo){
   if (!ehDono()) return;
   const A = HOJE.getFullYear(), M = HOJE.getMonth(), D = HOJE.getDate(), pm = new Date(A, M - 1, 1);

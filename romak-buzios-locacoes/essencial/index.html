@@ -382,6 +382,7 @@ select,.field input{font:inherit;font-size:15px;border:1.5px solid var(--line);b
 
 <script>
 /* ===== CONFIGURAÇÃO (trocar quando o dono confirmar) ===== */
+const linkWhats = (num, txt) => (/Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent) ? `https://wa.me/${num}?text=` : `https://web.whatsapp.com/send?phone=${num}&text=`) + encodeURIComponent(txt);
 const WHATSAPP = "5522988320874"; // número que recebe os orçamentos (DDI 55 + DDD + número). Vazio = modo demonstração
 
 /* ===== ÍCONES ===== */
@@ -619,7 +620,7 @@ function send(){
     `\n\nA partir de: ${dataBR||'a combinar'}`;
   enviarAutomacao(v);
   if (WHATSAPP) {
-    window.open(`https://wa.me/${WHATSAPP}?text=${encodeURIComponent(msg)}`, '_blank');
+    window.open(linkWhats(WHATSAPP, msg), 'whatsapp');
   } else {
     const pv = document.getElementById('preview');
     pv.innerHTML = '<div class="pv-h">Demonstração: esta é a mensagem que chegaria no WhatsApp da Romak</div>';

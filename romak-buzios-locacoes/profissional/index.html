@@ -683,6 +683,7 @@ footer{background:var(--ink) var(--noise);color:var(--muted-d);padding:46px 0 12
 
 <script>
 /* ===== CONFIGURAÇÃO ===== */
+const linkWhats = (num, txt) => (/Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent) ? `https://wa.me/${num}?text=` : `https://web.whatsapp.com/send?phone=${num}&text=`) + encodeURIComponent(txt);
 const WHATSAPP = "5522988320874"; // número que recebe os pedidos (DDI 55 + DDD + número). Vazio = modo demonstração
 
 /* ===== ÍCONES (para equipamento sem foto) ===== */
@@ -870,7 +871,7 @@ function openCart(){ renderCart(); $('det').classList.remove('show'); $('cart').
 function closeAll(){ ['cart','det','overlay'].forEach(k => $(k).classList.remove('show')); }
 function toggleMenu(){ $('mnav').classList.toggle('open'); }
 function abrirWhats(msg, previewEl){
-  if (WHATSAPP) { window.open(`https://wa.me/${WHATSAPP}?text=${encodeURIComponent(msg)}`, '_blank'); return; }
+  if (WHATSAPP) { window.open(linkWhats(WHATSAPP, msg), 'whatsapp'); return; }
   if (previewEl) { previewEl.innerHTML = '<div class="pv-h">Demonstração: esta mensagem chegaria no WhatsApp da Romak</div>'; previewEl.appendChild(document.createTextNode(msg)); previewEl.style.display = 'block'; }
 }
 
