@@ -29,6 +29,7 @@ input,select{font:inherit}
 .top-row{display:flex;justify-content:space-between;align-items:center;gap:10px}
 .user-box{display:flex;align-items:center;gap:8px;font-size:13px}.user-box .av{width:30px;height:30px;border-radius:50%;background:var(--safety,#ffc21a);color:#141518;display:grid;place-items:center;font-weight:800}.user-box small{display:block;color:#aab;font-size:11px}.user-box button{background:transparent;border:1px solid #555;color:#fff;border-radius:8px;padding:5px 9px;font:inherit;font-size:12px;cursor:pointer}
 @media(max-width:600px){.user-box>span:not(.av){display:none}.user-box{gap:5px}.user-box button{padding:4px 7px}}
+.cli{background:#fff;border:2px solid var(--ink);padding:12px;display:grid;gap:6px;align-content:start}.cli .top2{display:flex;justify-content:space-between;gap:8px;align-items:start}.cli h4{font-size:17px;font-weight:800}.cli .q{font-size:12.5px;color:var(--muted)}.cli .nums{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:13px}.cli .nums b{font-weight:800}.badge{display:inline-block;font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:.04em;padding:3px 8px;border-radius:99px;white-space:nowrap}.b-casa{background:var(--safety);color:var(--ink)}.b-ok{background:#e3f4ea;color:#17703f}.b-no{background:#fde4e1;color:#b3261e}.b-nc{background:#eceae6;color:#555}.b-rua{background:#141518;color:#fff}.cli details{font-size:13px}.cli summary{cursor:pointer;font-weight:700}.cli details ul{list-style:none;padding:0;margin:6px 0 0;display:grid;gap:3px}.cli details li{display:flex;justify-content:space-between;gap:8px;border-bottom:1px dashed #e4e0d6;padding:3px 0}.busca{width:100%;font:inherit;font-size:16px;border:2px solid var(--ink);border-radius:10px;padding:11px;margin:4px 0 10px;background:#fff}.casa-tag{font-size:12.5px;font-weight:700;background:#fff8e0;border:1.5px solid var(--safety);border-radius:8px;padding:5px 8px}
 .hist{border-top:1px dashed #d8d3c8;padding-top:6px;margin-top:2px;font-size:12px;color:#6b6659;display:grid;gap:2px}.hist b{color:#141518;font-weight:600}
 #login{position:fixed;inset:0;z-index:100;background:#141518;display:grid;place-items:center;padding:20px;overflow:auto}#login[hidden]{display:none}.lg-box{background:#fff;color:#141518;border-radius:14px;max-width:420px;width:100%;padding:24px;box-shadow:0 20px 60px rgba(0,0,0,.5);border-top:8px solid #ffc21a}.lg-box h2{font-family:inherit;font-size:26px;margin:6px 0 4px}.lg-box p{color:#6b6659;font-size:14px;margin:0 0 14px}.lg-users{display:grid;gap:8px;margin-bottom:12px}.lg-users button{display:flex;gap:10px;align-items:center;text-align:left;border:2px solid #e4e0d6;background:#fff;border-radius:10px;padding:10px 12px;cursor:pointer;font:inherit}.lg-users button.on{border-color:#141518;background:#fff8e0}.lg-users i{width:34px;height:34px;border-radius:50%;background:#ffc21a;display:grid;place-items:center;font-style:normal;font-weight:800;flex:none}.lg-users small{display:block;color:#6b6659;font-size:12px}.lg-box label{font-size:13px;font-weight:600;display:block;margin-bottom:4px}.lg-box input{width:100%;border:2px solid #e4e0d6;border-radius:10px;padding:11px;font:inherit;font-size:16px;box-sizing:border-box}.lg-box .go{width:100%;margin-top:12px;background:#141518;color:#ffc21a;border:0;border-radius:10px;padding:13px;font:inherit;font-weight:800;font-size:15px;cursor:pointer;text-transform:uppercase;letter-spacing:.04em}.lg-err{color:#c0392b;font-size:13px;min-height:18px;margin-top:8px}.lg-hint{font-size:12px;color:#6b6659;margin-top:10px;background:#f6f4ef;border-radius:8px;padding:8px 10px}
 .brand{display:flex;align-items:center;gap:9px}
@@ -217,8 +218,8 @@ h1,h2,h3{font-family:var(--display);text-transform:uppercase;line-height:.95}
 .chk input{width:20px;height:20px;margin-top:1px;flex:none}
 .btns2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .btns2 .btn{font-size:13.5px;padding:13px 8px}
-.tabs{grid-template-columns:repeat(5,1fr)}
-.tabs button{font-size:10.5px}
+.tabs{grid-template-columns:repeat(6,1fr)}
+.tabs button{font-size:10px}
 .tabs .cnt{position:absolute;top:2px;right:calc(50% - 22px);background:var(--warn);color:#fff;border-radius:99px;font-size:10px;font-weight:800;min-width:18px;height:18px;place-items:center;padding:0 4px;border:2px solid var(--ink)}
 textarea{font:inherit}
 
@@ -347,6 +348,15 @@ textarea{font:inherit}
     </div>
   </section>
 
+  <!-- CLIENTES -->
+  <section class="view" id="v-cli">
+    <h1 class="hello">Clientes</h1>
+    <p class="sub">Todo mundo que já alugou ou pediu. Quem já é da casa é reconhecido sozinho quando faz um pedido novo, e o CPF/CNPJ já liberado não precisa ser consultado de novo.</p>
+    <input class="busca" id="cli-busca" type="search" placeholder="Buscar por nome, telefone ou CPF/CNPJ" oninput="renderCli()">
+    <div class="chips" id="cli-chips"></div>
+    <div class="list" id="cli-list"></div>
+  </section>
+
   <!-- ESTOQUE -->
   <section class="view" id="v-est">
     <h1 class="hello">Estoque</h1>
@@ -360,6 +370,7 @@ textarea{font:inherit}
   <button data-v="ped" onclick="aba('ped')"><svg viewBox="0 0 24 24"><path d="M4 4h16v16H4z"/><path d="M4 9h16M9 14h6"/></svg>Pedidos<span class="cnt" id="ped-cnt" style="display:none">0</span></button>
   <button data-v="loc" onclick="aba('loc')"><svg viewBox="0 0 24 24"><path d="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01"/></svg>Locações</button>
   <button data-v="wa" onclick="aba('wa')"><svg viewBox="0 0 24 24"><path d="M21 12a9 9 0 0 1-13.5 7.8L3 21l1.3-4.4A9 9 0 1 1 21 12Z"/></svg>WhatsApp<span class="dot" id="wa-dot" style="display:none"></span></button>
+  <button data-v="cli" onclick="aba('cli')"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.6 3.4-5.5 6.5-5.5s5.7 1.9 6.5 5.5"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7M18 14.8c1.9.8 3.1 2.5 3.5 5.2"/></svg>Clientes</button>
   <button data-v="est" onclick="aba('est')"><svg viewBox="0 0 24 24"><path d="M3 7l9-4 9 4-9 4-9-4Z"/><path d="M3 7v10l9 4 9-4V7M12 11v10"/></svg>Estoque</button>
 </nav>
 
@@ -370,7 +381,7 @@ textarea{font:inherit}
   <div class="f" id="ps-canal-box"><label>Chegou por</label>
     <div class="seg seg4" id="ps-canal"><button data-c="whatsapp" onclick="setCanal('whatsapp')">💬 WhatsApp</button><button data-c="instagram" onclick="setCanal('instagram')">📸 Insta</button><button data-c="telefone" onclick="setCanal('telefone')">📞 Telefone</button><button data-c="balcao" onclick="setCanal('balcao')">🏪 Balcão</button></div>
   </div>
-  <div class="f"><label for="ps-cli">Cliente</label><input id="ps-cli"></div>
+  <div class="f"><label for="ps-cli">Cliente</label><input id="ps-cli" list="cli-dl" onchange="preencherCli()"><datalist id="cli-dl"></datalist></div>
   <div class="row2">
     <div class="f"><label for="ps-tel">WhatsApp</label><input id="ps-tel"></div>
     <div class="f"><label for="ps-bairro">Bairro da obra</label><input id="ps-bairro"></div>
@@ -446,7 +457,13 @@ let LOC = [
   L('Fernanda Rocha','(22) 99788-4410','andaime-tubular',2,'s',-8,-1,'ok'),
   L('Marcos Lima','(22) 99831-6677','serra-circular',1,'d',-10,-9,'ok',{devolvido:true}),
   L('Bruno Teixeira','(22) 99712-8845','lixadeira',1,'s',-14,-7,'ok',{devolvido:true}),
-  L('Sérgio Prado','(22) 99820-1234','betoneira',1,'m',-15,15,'ok')
+  L('Sérgio Prado','(22) 99820-1234','betoneira',1,'m',-15,15,'ok'),
+  L('Ana Ribeiro','(22) 99811-2040','martelete',1,'d',-40,-39,'ok',{devolvido:true}),
+  L('Ana Ribeiro','(22) 99811-2040','andaime-tubular',2,'s',-75,-68,'ok',{devolvido:true}),
+  L('Construtora Litoral Ltda','(22) 2623-0000','betoneira',2,'m',-70,-40,'ok',{pj:true,devolvido:true}),
+  L('Construtora Litoral Ltda','(22) 2623-0000','compactador-sapo',1,'s',-30,-23,'ok',{pj:true,devolvido:true}),
+  L('Sérgio Prado','(22) 99820-1234','vibrador-concreto',1,'s',-60,-53,'ok',{devolvido:true}),
+  L('Pousada Mar Azul','(22) 99860-7712','gerador',1,'d',-90,-89,'ok',{pj:true,devolvido:true})
 ];
 const CHATS = {}; // id da locação ou 'dono' -> [{lado, txt, hora}]
 let naoLidas = new Set(), chatAberto = null, passosFeitos = new Set();
@@ -545,7 +562,7 @@ function renderConvs(){
       <div class="mid"><b>${dono ? 'Dono da Romak (você)' : nomeC}</b><p>${ult.txt.split('\n')[0]}</p></div>${naoLidas.has(k) ? '<span class="badge">1</span>' : ''}</button>`;
   }).join('');
 }
-function render(){ renderHoje(); renderPed(); renderLoc(); renderEst(); renderConvs(); }
+function render(){ renderHoje(); renderPed(); renderLoc(); renderEst(); renderConvs(); renderCli(); }
 
 /* ======== NAVEGAÇÃO ======== */
 function aba(v){
@@ -672,6 +689,7 @@ function pedCard(p){
   return `<div class="ped" id="pd-${p.id}">
     <div class="hd"><span class="canal c-${p.canal}">${c[0]} ${c[1]}</span><span class="quando">#${p.id} · ${p.quando}</span></div>
     <h4>${p.cli}</h4>
+    ${p.casa ? `<div class="casa-tag">⭐ Cliente da casa · ${p.casa.n} locaç${p.casa.n === 1 ? 'ão' : 'ões'} · ${brl(p.casa.total)}</div>` : ''}
     <ul>${p.itens.map(i => `<li>${foto(i.eq)}<span>${i.qtd > 1 ? i.qtd+'× ' : ''}${EQ[i.eq].nome}</span></li>`).join('')}</ul>
     <div class="meta"><span>${PER[p.per].nome}</span><span>Início ${dm(p.inicio)}</span><span>📍 ${p.bairro}</span><span>${p.tel}</span></div>
     ${p.obs ? `<div class="obs">${p.obs}</div>` : ''}
@@ -740,6 +758,7 @@ function abrirPed(id){
   $('ps-btns').innerHTML = p
     ? `<button class="btn btn-wa" onclick="enviarProposta()">Enviar proposta</button><button class="btn btn-y" onclick="aprovarAgora()">Aprovar agora</button>`
     : `<button class="btn btn-d" onclick="salvarPedido(false)">Salvar pedido</button><button class="btn btn-y" onclick="salvarPedido(true)">Salvar e aprovar</button>`;
+  $('cli-dl').innerHTML = clientes().map(c => `<option value="${c.nome}">`).join('');
   segs(); renderItens(); calcPed();
   $('ov').classList.add('show'); $('ped-sheet').classList.add('show');
 }
@@ -747,6 +766,7 @@ function segs(){
   document.querySelectorAll('#ps-canal button').forEach(b => b.classList.toggle('on', b.dataset.c === tmpCanal));
   document.querySelectorAll('#ps-doc button').forEach(b => { const on = b.dataset.d === tmpDoc; b.classList.toggle('on', on); b.classList.toggle('g', on && tmpDoc==='ok'); b.classList.toggle('r', on && tmpDoc==='no'); });
 }
+function preencherCli(){ const c = clientes().find(x => normNome(x.nome) === normNome($('ps-cli').value)); if (!c) return; if (/\d/.test(c.tel||'')) $('ps-tel').value = c.tel; if (c.doc !== 'nc') tmpDoc = c.doc; segs(); calcPed(); toast(c.casa ? `⭐ ${c.nome} já é cliente da casa (${c.locs.length} locações).` : `${c.nome} já está no cadastro.`); }
 function setCanal(c){ tmpCanal = c; segs(); }
 function setDocPs(d){ tmpDoc = d; segs(); calcPed(); }
 function renderItens(){
@@ -775,7 +795,7 @@ function fecharSheets(){ ['ov','ped-sheet','rec-sheet'].forEach(k => $(k).classL
 function salvarPedido(aprovar){
   const f = lerForm();
   const p = P(tmpCanal, f.cli, f.tel, f.bairro, f.doc, f.itens, f.per, 0, 'novo', 'agora', {inicio:f.inicio, desc:f.desc, obs:f.obs});
-  reg(p, 'cadastrou o pedido (' + CANAL[p.canal][1] + ')'); PED.unshift(p); fecharSheets();
+  reg(p, 'cadastrou o pedido (' + CANAL[p.canal][1] + ')'); reconhecer(p); PED.unshift(p); fecharSheets();
   const ok = aprovar ? aprovarPed(p.id) : false;
   if (!aprovar) toast('Pedido salvo em Novos.');
   filtroPed = ok ? 'aprovado' : 'novo'; render(); aba('ped'); destacar('pd-'+p.id);
@@ -839,6 +859,54 @@ function pedidoSite(){
 }
 
 
+/* ======== CLIENTES (montados a partir das locações e dos pedidos) ======== */
+const CADASTRO = {
+  'Ana Ribeiro':{doc:'526.018.159-06', desde:'mar/2024'}, 'Carlos Mendes':{doc:'083.016.613-05', desde:'ago/2025'},
+  'Construtora Litoral Ltda':{doc:'50.752.917/0001-10', desde:'jan/2023'}, 'Pousada Mar Azul':{doc:'03.423.667/0001-95', desde:'nov/2023'},
+  'Rafael Costa':{doc:'186.091.390-34', desde:'out/2025'}, 'Juliana Alves':{doc:'996.030.824-30', desde:'nov/2026'},
+  'Paulo Henrique':{doc:'628.194.821-12', desde:'jun/2025'}, 'Fernanda Rocha':{doc:'993.518.190-19', desde:'fev/2025'},
+  'Marcos Lima':{doc:'937.865.797-41', desde:'set/2025'}, 'Bruno Teixeira':{doc:'543.231.948-97', desde:'out/2026'},
+  'Sérgio Prado':{doc:'757.491.186-06', desde:'mai/2024'}, 'Cláudia Reis':{doc:'252.760.189-87', desde:'nov/2026'}
+};
+const soDig = (x) => String(x || '').replace(/\D/g, '');
+const normNome = (n) => String(n || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
+let filtroCli = 'todos';
+function clientes(){
+  const m = new Map();
+  const pega = (nome, tel, pj) => { const k = normNome(nome); if (!m.has(k)) m.set(k, {nome, tel, pj:!!pj, locs:[], peds:[], doc:'nc', docNum:(CADASTRO[nome]||{}).doc || '', desde:(CADASTRO[nome]||{}).desde || 'nov/2026'}); const c = m.get(k); if (tel && /\d/.test(tel) && !/\d/.test(c.tel || '')) c.tel = tel; return c; };
+  LOC.forEach(l => { const c = pega(l.cli, l.tel, l.pj); c.locs.push(l); if (l.doc === 'ok' && c.doc !== 'no') c.doc = 'ok'; if (l.doc === 'no') c.doc = 'no'; });
+  PED.forEach(p => { const dd = soDig(p.docNum), ja = dd && [...m.values()].find(x => soDig(x.docNum) === dd); const c = ja || pega(p.cli, p.tel, p.pj); c.peds.push(p); if (p.doc === 'ok' && c.doc === 'nc') c.doc = 'ok'; if (p.docNum && !c.docNum) c.docNum = p.docNum; if (p.doc === 'no' || (p.status === 'recusado' && p.motivo === 'Restrição no CPF/CNPJ')) c.doc = 'no'; });
+  return [...m.values()].map(c => ({...c, total: c.locs.reduce((s,l) => s + l.valor, 0), naRua: c.locs.filter(l => !l.devolvido).length, atrasos: c.locs.filter(l => status(l) === 'atrasado').length, casa: c.locs.length >= 2, ultima: c.locs.reduce((d,l) => !d || l.saida > d ? l.saida : d, null)}));
+}
+function acharCliente(nome, docNum){
+  const d = soDig(docNum), n = normNome(nome), lista = clientes();
+  return (d && lista.find(c => soDig(c.docNum) === d && c.locs.length)) || lista.find(c => normNome(c.nome) === n && c.locs.length) || null;
+}
+function reconhecer(p){
+  const c = acharCliente(p.cli, p.docNum);
+  if (!c) return;
+  p.casa = {n: c.locs.length, total: c.total};
+  if (!p.docNum && c.docNum) p.docNum = c.docNum;
+  if (p.tel === 'pelo WhatsApp' && c.tel) p.tel = c.tel;
+  if (c.doc === 'ok' && p.doc === 'nc') { p.doc = 'ok'; (p.hist ??= []).push({u:'Sistema', t: agoraHM(), txt:'reconheceu cliente da casa: CPF/CNPJ já liberado'}); }
+  if (c.doc === 'no') { p.doc = 'no'; (p.hist ??= []).push({u:'Sistema', t: agoraHM(), txt:'atenção: cliente com restrição registrada'}); }
+}
+function renderCli(){
+  if (!$('cli-list')) return;
+  const todos = clientes(), q = normNome($('cli-busca').value), qd = soDig($('cli-busca').value);
+  const F = {todos:['Todos', () => true], casa:['Da casa', c => c.casa], rua:['Com equipamento na rua', c => c.naRua], atraso:['Em atraso', c => c.atrasos], no:['Com restrição', c => c.doc === 'no']};
+  $('cli-chips').innerHTML = Object.entries(F).map(([k,[nm,f]]) => `<button class="chip ${filtroCli===k?'on':''}" onclick="filtroCli='${k}';renderCli()">${nm}<span>${todos.filter(f).length}</span></button>`).join('');
+  const lista = todos.filter(F[filtroCli][1]).filter(c => !q || normNome(c.nome).includes(q) || (qd.length >= 3 && (soDig(c.tel).includes(qd) || soDig(c.docNum).includes(qd))))
+    .sort((a,b) => b.locs.length - a.locs.length || a.nome.localeCompare(b.nome));
+  $('cli-list').innerHTML = lista.map(c => `<div class="cli">
+    <div class="top2"><div><h4>${c.nome}</h4><div class="q">${c.pj ? 'CNPJ' : 'CPF'} ${c.docNum || 'não informado'} · ${/\d/.test(c.tel||'') ? c.tel : 'sem telefone'}</div></div>
+      <span class="badge b-${c.doc}">${{ok:'✓ Liberado',no:'⚠ Restrição',nc:'Não consultado'}[c.doc]}</span></div>
+    <div>${c.casa ? '<span class="badge b-casa">⭐ Cliente da casa</span> ' : ''}${c.naRua ? `<span class="badge b-rua">${c.naRua} na rua</span> ` : ''}${c.atrasos ? '<span class="badge b-no">Em atraso</span>' : ''}</div>
+    <div class="nums"><span><b>${c.locs.length}</b> locaç${c.locs.length === 1 ? 'ão' : 'ões'}</span><span><b>${brl(c.total)}</b> em locações</span><span>cliente desde ${c.desde}</span>${c.ultima ? `<span>última: ${dm(c.ultima)}</span>` : ''}</div>
+    ${c.locs.length || c.peds.length ? `<details><summary>Ver histórico</summary><ul>${[...c.locs].sort((a,b) => b.saida - a.saida).map(l => `<li><span>${dm(l.saida)} · ${l.qtd > 1 ? l.qtd+'× ' : ''}${EQ[l.eq].nome}</span><span>${l.devolvido ? 'devolvido' : ST[status(l)].toLowerCase()} · ${brl(l.valor)}</span></li>`).join('')}${c.peds.filter(p => p.status !== 'aprovado').map(p => `<li><span>Pedido #${p.id} · ${p.itens.map(i => EQ[i.eq].nome).join(', ')}</span><span>${STP[p.status].toLowerCase().replace(/s$/,'')}${p.motivo ? ': ' + p.motivo.toLowerCase() : ''}</span></li>`).join('')}</ul></details>` : ''}
+  </div>`).join('') || '<p class="empty">Nenhum cliente encontrado.</p>';
+}
+
 /* ---- USUÁRIOS (demonstração; no sistema real o login é feito no banco de dados, com senha criptografada) ---- */
 const USERS = [
   {id:'dono', nome:'Dono', papel:'Proprietário · vê e decide tudo'},
@@ -893,8 +961,8 @@ function pedidoDoSite(d0){
 }
 function avisarDono(p){
   aba('wa'); abrirChat('dono');
-  const x = String(p.docNum || '').replace(/\D/g, ''), doc = !x ? 'Documento' : p.pj ? `CNPJ ${x.slice(0,2)}.***.***/****-${x.slice(-2)}` : `CPF ${x.slice(0,3)}.***.***-${x.slice(-2)}`;
-  sistemaEnvia('dono', `🆕 Novo pedido #${p.id} pelo site\n\n👤 ${p.cli} – ${p.bairro}\n${itensTxt(p)} – ${PER[p.per].nome.toLowerCase()}\n📅 Início: ${dm(p.inicio)}\n💰 ${brl(pedValor(p))}\n🔎 ${doc}: consultar antes de aprovar\n\n1️⃣ Aprovar\n2️⃣ Recusar\n3️⃣ Abrir no painel para negociar`, () => {
+  const x = String(p.docNum || '').replace(/\D/g, ''), doc0 = !x ? 'Documento' : p.pj ? `CNPJ ${x.slice(0,2)}.***.***/****-${x.slice(-2)}` : `CPF ${x.slice(0,3)}.***.***-${x.slice(-2)}`;
+  sistemaEnvia('dono', `🆕 Novo pedido #${p.id} pelo site\n\n👤 ${p.cli} – ${p.bairro}\n${itensTxt(p)} – ${PER[p.per].nome.toLowerCase()}\n📅 Início: ${dm(p.inicio)}\n💰 ${brl(pedValor(p))}\n${p.casa ? `⭐ Cliente da casa (${p.casa.n} locações)\n` : ''}🔎 ${doc0}: ${p.doc === 'ok' ? 'já liberado' : p.doc === 'no' ? 'COM RESTRIÇÃO' : 'consultar antes de aprovar'}\n\n1️⃣ Aprovar\n2️⃣ Recusar\n3️⃣ Abrir no painel para negociar`, () => {
     respostas.dono = [
       {txt:'1', lb:'1 · Aprovar', acao: () => { p.doc = 'ok'; ATOR = 'Dono (WhatsApp)'; const ok = aprovarPed(p.id, true); ATOR = null; sistemaEnvia('dono', ok ? `✅ Pedido #${p.id} aprovado.\nLocação registrada, estoque atualizado e ${primeiro(p.cli)} já recebeu a confirmação no WhatsApp.` : `⚠️ Não deu para aprovar o pedido #${p.id}: confira o estoque no painel.`, () => { if (ok) { addMsg('dono', 'sys', '✓ Painel atualizado'); toast('Aprovado pelo WhatsApp. Tudo registrado!'); } }); }},
       {txt:'2', lb:'2 · Recusar', acao: () => abrirRec(p.id)},
@@ -907,7 +975,7 @@ function importarSite(avisar){
   lerSite().forEach(d => {
     if (!d.sid || vistosSite.has(d.sid)) return; vistosSite.add(d.sid);
     if (new Date(d.enviado_em || 0).getTime() < limite) return;
-    const p = pedidoDoSite(d); if (p) { PED.unshift(p); novos.push(p); }
+    const p = pedidoDoSite(d); if (p) { reconhecer(p); PED.unshift(p); novos.push(p); }
   });
   if (!novos.length) return;
   render();
