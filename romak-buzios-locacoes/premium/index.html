@@ -1462,7 +1462,8 @@ montarVitrine(); traduzirEstatico(); renderTudo(); rota(); setTipo('pf');
   const t = (x) => (typeof tr === 'function' ? tr(x) : x);
   const st = document.createElement('small'); st.id = 'cep-status'; st.setAttribute('aria-live', 'polite');
   st.style.cssText = 'display:block;font-size:12px;margin-top:4px;min-height:15px;color:#6b6659';
-  cep.insertAdjacentElement('afterend', st);
+  (cep.closest('.row2') || cep).insertAdjacentElement('afterend', st);
+  st.style.marginTop = '-4px'; st.style.marginBottom = '6px';
   let ultimo = '';
   async function buscar(){
     const d = cep.value.replace(/\D/g, '');
