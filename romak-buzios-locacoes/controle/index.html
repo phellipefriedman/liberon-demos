@@ -33,6 +33,7 @@ input,select{font:inherit}
 .chart{background:#fff;border:2px solid var(--ink);padding:12px 12px 8px;position:relative}.chart svg{display:block;width:100%;height:auto;overflow:visible}.chart .ax{font:600 11px Inter,system-ui,sans-serif;fill:#6b6659}.chart .vl{font:800 12px Inter,system-ui,sans-serif;fill:#141518}.chart rect.b{fill:#cfcabd}.chart rect.b.cur{fill:var(--safety-deep)}.chart rect.b.hov{fill:#141518}.chart line.g{stroke:#ece8df}
 .tip{position:absolute;pointer-events:none;background:#141518;color:#fff;font-size:12.5px;padding:6px 9px;border-radius:7px;white-space:nowrap;transform:translate(-50%,-110%);display:none;z-index:5}.tip b{color:var(--safety)}
 #v-dash .bar-row{grid-template-columns:7.5em minmax(0,1fr) auto}#v-dash .bar-row b{white-space:nowrap;text-align:right}
+.filtros{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr) minmax(0,1fr);gap:8px;margin-bottom:10px}.filtros input,.filtros select{font:inherit;font-size:15px;border:2px solid var(--ink);border-radius:10px;padding:9px 10px;background:#fff;min-width:0;width:100%}@media(max-width:600px){.filtros{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.filtros input{grid-column:1/-1}}
 .dash-acts{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}.lock{font-size:12.5px;background:#141518;color:#fff;border-radius:8px;padding:8px 10px;margin-bottom:12px}.lock b{color:var(--safety)}
 @media (min-width:900px){.tabs{grid-auto-flow:row;grid-auto-columns:auto;grid-template-columns:1fr}.dk{grid-template-columns:repeat(3,minmax(0,1fr))}.dash-2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 18px}}
 @media(max-width:600px){.user-box>span:not(.av){display:none}.user-box{gap:5px}.user-box button{padding:4px 7px}}
@@ -317,6 +318,9 @@ textarea{font:inherit}
     <h1 class="hello">Pedidos</h1>
     <p class="sub">Todo pedido entra aqui, venha do site, do WhatsApp, do Instagram ou do telefone. O atendente aprova, negocia ou recusa.</p>
     <button class="btn btn-y" onclick="abrirPed()" style="margin-bottom:14px">+ Novo pedido</button>
+    <div class="filtros"><input type="search" id="fp-busca" placeholder="Buscar cliente, equipamento ou nº" oninput="renderPed()" aria-label="Buscar pedido">
+      <select id="fp-canal" onchange="renderPed()" aria-label="Canal"><option value="">Todos os canais</option><option value="site">🌐 Site</option><option value="whatsapp">💬 WhatsApp</option><option value="instagram">📸 Instagram</option><option value="telefone">📞 Telefone</option><option value="balcao">🏪 Balcão</option></select>
+      <select id="fp-per" onchange="renderPed()" aria-label="Período"><option value="">Qualquer data</option><option value="1">Hoje</option><option value="2">Hoje e ontem</option><option value="7">Últimos 7 dias</option><option value="30">Últimos 30 dias</option></select></div>
     <div class="chips" id="ped-chips"></div>
     <div class="list" id="ped-list"></div>
     <div id="ped-extra"></div>
@@ -327,6 +331,9 @@ textarea{font:inherit}
     <h1 class="hello">Locações</h1>
     <p class="sub">Tudo o que saiu da loja, com data de devolução e situação.</p>
     <button class="btn btn-y" onclick="abrirPed()" style="margin-bottom:14px">+ Novo pedido</button>
+    <div class="filtros"><input type="search" id="fl-busca" placeholder="Buscar cliente" oninput="renderLoc()" aria-label="Buscar locação">
+      <select id="fl-eq" onchange="renderLoc()" aria-label="Equipamento"><option value="">Todos os equipamentos</option></select>
+      <select id="fl-per" onchange="renderLoc()" aria-label="Período de saída"><option value="">Qualquer data</option><option value="7">Saíram nos últimos 7 dias</option><option value="30">Últimos 30 dias</option><option value="90">Últimos 90 dias</option></select></div>
     <div class="chips" id="loc-chips"></div>
     <div class="list" id="loc-list"></div>
   </section>
@@ -550,7 +557,7 @@ function renderHoje(){
     <button class="kpi" onclick="irLoc('hoje')"><small>Devolvem hoje</small><b>${hj.length}</b><span>conferir na chegada</span></button>
     <button class="kpi" onclick="irLoc('amanha')"><small>Vencem amanhã</small><b>${am.length}</b><span>lembrete automático</span></button>
     ${ehDono() ? `<button class="kpi" onclick="aba('dash')"><small>Faturamento hoje</small><b>${brl(fatHoje())}</b><span>ver o financeiro →</span></button>` : ''}`;
-  $('l-pedidos').innerHTML = PED.filter(p => p.status === 'novo' || p.status === 'negociacao').map(pedCard).join('') || '<p class="empty">Nenhum pedido aguardando.</p>';
+  $('l-pedidos').innerHTML = PED.filter(p => p.status === 'novo' || p.status === 'negociacao').sort((a,b) => b.ts - a.ts).map(pedCard).join('') || '<p class="empty">Nenhum pedido aguardando.</p>';
   $('l-atrasados').innerHTML = atr.map(l => card(l)).join('') || '<p class="empty">Nenhum atraso 🎉</p>';
   $('l-hoje').innerHTML = hj.map(l => card(l)).join('') || '<p class="empty">Nenhuma devolução hoje.</p>';
   $('l-amanha').innerHTML = am.map(l => card(l)).join('') || '<p class="empty">Nada vence amanhã.</p>';
@@ -562,12 +569,20 @@ function renderHoje(){
   document.querySelectorAll('#tour li').forEach(li => li.classList.toggle('done', passosFeitos.has(+li.dataset.s)));
 }
 let filtroLoc = 'ativas';
+function filtraLoc(l){
+  const q = normNome($('fl-busca') ? $('fl-busca').value : ''), e = $('fl-eq') ? $('fl-eq').value : '', d = +($('fl-per') ? $('fl-per').value : 0);
+  if (e && l.eq !== e) return false;
+  if (d && difDias(l.saida) < -d) return false;
+  if (q && !normNome(l.cli).includes(q)) return false;
+  return true;
+}
 function renderLoc(){
+  const sel = $('fl-eq'); if (sel && sel.options.length < 2) sel.innerHTML += Object.entries(EQ).map(([id,e]) => `<option value="${id}">${e.nome}</option>`).join('');
   const grupos = {ativas: l => !l.devolvido, atrasado: l => status(l)==='atrasado', hoje: l => status(l)==='hoje', amanha: l => status(l)==='amanha', devolvido: l => l.devolvido, todas: () => true};
   const nomes = {ativas:'Na rua',atrasado:'Atrasadas',hoje:'Hoje',amanha:'Amanhã',devolvido:'Devolvidas',todas:'Todas'};
-  $('loc-chips').innerHTML = Object.keys(grupos).map(k => `<button class="chip ${filtroLoc===k?'on':''}" onclick="filtroLoc='${k}';renderLoc()">${nomes[k]}<span>${LOC.filter(grupos[k]).length}</span></button>`).join('');
+  $('loc-chips').innerHTML = Object.keys(grupos).map(k => `<button class="chip ${filtroLoc===k?'on':''}" onclick="filtroLoc='${k}';renderLoc()">${nomes[k]}<span>${LOC.filter(grupos[k]).filter(filtraLoc).length}</span></button>`).join('');
   const ordem = {atrasado:0,hoje:1,amanha:2,ativo:3,devolvido:4};
-  const lista = LOC.filter(grupos[filtroLoc]).sort((a,b) => ordem[status(a)] - ordem[status(b)] || a.dev - b.dev);
+  const lista = LOC.filter(grupos[filtroLoc]).filter(filtraLoc).sort((a,b) => (a.devolvido - b.devolvido) || (a.devolvido ? b.dev - a.dev : a.dev - b.dev));
   $('loc-list').innerHTML = lista.map(l => card(l)).join('') || '<p class="empty">Nada por aqui.</p>';
 }
 function renderEst(){
@@ -698,10 +713,22 @@ const CANAL = {site:['🌐','Site'], whatsapp:['💬','WhatsApp'], instagram:['�
 const STP = {novo:'Novos', negociacao:'Em negociação', recusado:'Recusados', aprovado:'Aprovados'};
 const MOTIVOS = ['Restrição no CPF/CNPJ','Sem estoque','Preço','Cliente desistiu','Outro'];
 let pseq = 200;
-const P = (canal, cli, tel, bairro, doc, itens, per, ini, status, quando, extra={}) => ({id:++pseq, canal, cli, tel, bairro, doc, itens, per, inicio:dia(ini), status, quando, desc:0, obs:'', motivo:'', ...extra});
+const hAtras = (min) => 'hoje, ' + new Date(Date.now() - min * 6e4).toLocaleTimeString('pt-BR', {hour:'2-digit', minute:'2-digit'});
+function quandoTs(q){
+  const n = new Date(), m = String(q || '').match(/(\d{1,2}):(\d{2})/), base = new Date(HOJE);
+  if (/^agora/.test(q)) return Date.now() + (pseq * 10);
+  if (/^ontem/.test(q)) base.setDate(base.getDate() - 1);
+  const d = String(q || '').match(/há (\d+) dias?/); if (d) base.setDate(base.getDate() - +d[1]);
+  if (m) base.setHours(+m[1], +m[2]); else if (d) base.setHours(12);
+  return base.getTime();
+}
+const P = (canal, cli, tel, bairro, doc, itens, per, ini, status, quando, extra={}) => ({id:++pseq, canal, cli, tel, bairro, doc, itens, per, inicio:dia(ini), status, quando, ts: quandoTs(quando), desc:0, obs:'', motivo:'', ...extra});
+let ordemRecente = true;
+const porData = (a, b) => ordemRecente ? b.ts - a.ts : a.ts - b.ts;
+function ordemBtn(fn){ return `<button class="chip" style="margin-left:auto" onclick="ordemRecente=!ordemRecente;${fn}()">${ordemRecente ? '↓ Mais recentes primeiro' : '↑ Mais antigos primeiro'}</button>`; }
 let PED = [
-  P('site','Lucas Martins','(22) 99813-4420','Geribá','nc',[{eq:'andaime-tubular',qtd:2},{eq:'escada',qtd:1}],'s',1,'novo','hoje, 08:42',{obs:'Pintura de fachada, casa de 2 andares'}),
-  P('whatsapp','Restaurante Sabor do Mar','(22) 99760-2211','Centro','ok',[{eq:'gerador',qtd:1}],'d',0,'novo','hoje, 09:15',{obs:'Evento hoje à noite, precisa até as 16h',pj:true}),
+  P('site','Lucas Martins','(22) 99813-4420','Geribá','nc',[{eq:'andaime-tubular',qtd:2},{eq:'escada',qtd:1}],'s',1,'novo',hAtras(75),{obs:'Pintura de fachada, casa de 2 andares'}),
+  P('whatsapp','Restaurante Sabor do Mar','(22) 99760-2211','Centro','ok',[{eq:'gerador',qtd:1}],'d',0,'novo',hAtras(28),{obs:'Evento hoje à noite, precisa até as 16h',pj:true}),
   P('instagram','Thiago Nunes','(22) 99854-3390','Rasa','ok',[{eq:'betoneira',qtd:1},{eq:'vibrador-concreto',qtd:1}],'s',2,'negociacao','ontem, 18:30',{obs:'Pediu desconto para ficar 2 semanas'}),
   P('telefone','Cláudia Reis','(22) 99701-5544','Manguinhos','no',[{eq:'martelete',qtd:1}],'d',0,'recusado','ontem, 14:05',{motivo:'Restrição no CPF/CNPJ'}),
   P('site','Eduardo Silva','(22) 99823-1177','Tucuns','ok',[{eq:'betoneira',qtd:1}],'m',0,'recusado','há 3 dias',{motivo:'Sem estoque'}),
@@ -733,11 +760,18 @@ function pedCard(p){
     ${(p.hist || []).length ? `<div class="hist">${p.hist.slice(-3).map(h => `<span>🕓 ${h.t} · <b>${h.u}</b>: ${h.txt}</span>`).join('')}</div>` : ''}
   </div>`;
 }
+function filtraPed(p){
+  const q = normNome($('fp-busca') ? $('fp-busca').value : ''), c = $('fp-canal') ? $('fp-canal').value : '', d = +($('fp-per') ? $('fp-per').value : 0);
+  if (c && p.canal !== c) return false;
+  if (d) { const lim = new Date(HOJE); lim.setDate(lim.getDate() - (d - 1)); if (p.ts < lim.getTime()) return false; }
+  if (q && !(normNome(p.cli).includes(q) || String(p.id).includes(q) || p.itens.some(i => normNome(EQ[i.eq].nome).includes(q)))) return false;
+  return true;
+}
 function renderPed(){
-  const n = (s) => PED.filter(p => p.status === s).length;
-  $('ped-chips').innerHTML = Object.keys(STP).map(k => `<button class="chip ${filtroPed===k?'on':''}" onclick="filtroPed='${k}';renderPed()">${STP[k]}<span>${n(k)}</span></button>`).join('');
-  $('ped-list').innerHTML = PED.filter(p => p.status === filtroPed).map(pedCard).join('') || '<p class="empty">Nenhum pedido aqui.</p>';
-  const novos = n('novo');
+  const n = (s) => PED.filter(p => p.status === s && filtraPed(p)).length;
+  $('ped-chips').innerHTML = Object.keys(STP).map(k => `<button class="chip ${filtroPed===k?'on':''}" onclick="filtroPed='${k}';renderPed()">${STP[k]}<span>${n(k)}</span></button>`).join('') + ordemBtn('renderPed');
+  $('ped-list').innerHTML = PED.filter(p => p.status === filtroPed && filtraPed(p)).sort(porData).map(pedCard).join('') || '<p class="empty">Nenhum pedido aqui.</p>';
+  const novos = PED.filter(p => p.status === 'novo').length;
   $('ped-cnt').textContent = novos; $('ped-cnt').style.display = novos ? 'grid' : 'none';
   if (filtroPed !== 'recusado') { $('ped-extra').innerHTML = ''; return; }
   const rec = PED.filter(p => p.status === 'recusado'), porM = {};
@@ -926,15 +960,15 @@ function renderCli(){
   if (!$('cli-list')) return;
   const todos = clientes(), q = normNome($('cli-busca').value), qd = soDig($('cli-busca').value);
   const F = {todos:['Todos', () => true], casa:['Da casa', c => c.casa], rua:['Com equipamento na rua', c => c.naRua], atraso:['Em atraso', c => c.atrasos], no:['Com restrição', c => c.doc === 'no']};
-  $('cli-chips').innerHTML = Object.entries(F).map(([k,[nm,f]]) => `<button class="chip ${filtroCli===k?'on':''}" onclick="filtroCli='${k}';renderCli()">${nm}<span>${todos.filter(f).length}</span></button>`).join('');
+  $('cli-chips').innerHTML = Object.entries(F).map(([k,[nm,f]]) => `<button class="chip ${filtroCli===k?'on':''}" onclick="filtroCli='${k}';renderCli()">${nm}<span>${todos.filter(f).length}</span></button>`).join('') + ordemBtn('renderCli');
   const lista = todos.filter(F[filtroCli][1]).filter(c => !q || normNome(c.nome).includes(q) || (qd.length >= 3 && (soDig(c.tel).includes(qd) || soDig(c.docNum).includes(qd))))
-    .sort((a,b) => b.locs.length - a.locs.length || a.nome.localeCompare(b.nome));
+    .map(c => ({...c, ativ: Math.max(c.ultima ? c.ultima.getTime() : 0, ...c.peds.map(p => p.ts || 0))})).sort((a,b) => ordemRecente ? b.ativ - a.ativ : a.ativ - b.ativ);
   $('cli-list').innerHTML = lista.map(c => `<div class="cli">
     <div class="top2"><div><h4>${c.nome}</h4><div class="q">${c.pj ? 'CNPJ' : 'CPF'} ${c.docNum || 'não informado'} · ${/\d/.test(c.tel||'') ? c.tel : 'sem telefone'}</div></div>
       <span class="badge b-${c.doc}">${{ok:'✓ Liberado',no:'⚠ Restrição',nc:'Não consultado'}[c.doc]}</span></div>
     <div>${c.casa ? '<span class="badge b-casa">⭐ Cliente da casa</span> ' : ''}${c.naRua ? `<span class="badge b-rua">${c.naRua} na rua</span> ` : ''}${c.atrasos ? '<span class="badge b-no">Em atraso</span>' : ''}</div>
     <div class="nums"><span><b>${c.locs.length}</b> locaç${c.locs.length === 1 ? 'ão' : 'ões'}</span><span><b>${brl(c.total)}</b> em locações</span><span>cliente desde ${c.desde}</span>${c.ultima ? `<span>última: ${dm(c.ultima)}</span>` : ''}</div>
-    ${c.locs.length || c.peds.length ? `<details><summary>Ver histórico</summary><ul>${[...c.locs].sort((a,b) => b.saida - a.saida).map(l => `<li><span>${dm(l.saida)} · ${l.qtd > 1 ? l.qtd+'× ' : ''}${EQ[l.eq].nome}</span><span>${l.devolvido ? 'devolvido' : ST[status(l)].toLowerCase()} · ${brl(l.valor)}</span></li>`).join('')}${c.peds.filter(p => p.status !== 'aprovado').map(p => `<li><span>Pedido #${p.id} · ${p.itens.map(i => EQ[i.eq].nome).join(', ')}</span><span>${STP[p.status].toLowerCase().replace(/s$/,'')}${p.motivo ? ': ' + p.motivo.toLowerCase() : ''}</span></li>`).join('')}</ul></details>` : ''}
+    ${c.locs.length || c.peds.length ? `<details><summary>Ver histórico</summary><ul>${[...c.locs].sort((a,b) => b.saida - a.saida).map(l => `<li><span>${dm(l.saida)} · ${l.qtd > 1 ? l.qtd+'× ' : ''}${EQ[l.eq].nome}</span><span>${l.devolvido ? 'devolvido' : ST[status(l)].toLowerCase()} · ${brl(l.valor)}</span></li>`).join('')}${c.peds.filter(p => p.status !== 'aprovado').sort((a,b) => b.ts - a.ts).map(p => `<li><span>Pedido #${p.id} · ${p.itens.map(i => EQ[i.eq].nome).join(', ')}</span><span>${STP[p.status].toLowerCase().replace(/s$/,'')}${p.motivo ? ': ' + p.motivo.toLowerCase() : ''}</span></li>`).join('')}</ul></details>` : ''}
   </div>`).join('') || '<p class="empty">Nenhum cliente encontrado.</p>';
 }
 
@@ -1067,7 +1101,7 @@ function pedidoDoSite(d0){
   const e = d.endereco || {}, hora = new Date(d.enviado_em || Date.now()).toLocaleTimeString('pt-BR', {hour:'2-digit', minute:'2-digit'});
   const pj = d.tipo === 'pj', cli = pj ? (d.razao_social || d.nome) : d.nome;
   return P('site', cli || 'Cliente do site', 'pelo WhatsApp', e.bairro || '—', 'nc', itens, per, ini, 'novo', 'hoje, ' + hora,
-    {pj, obs: `Obra: ${e.rua || ''}, ${e.numero || ''}${e.complemento ? ' – ' + e.complemento : ''}, ${e.bairro || ''}, ${e.cidade || ''}` + (pj && d.nome ? ` · Responsável: ${d.nome}` : ''), sid: d.sid, docNum: pj ? d.cnpj : d.cpf, hist: [{u:'Site', t:hora, txt:'pedido recebido'}]});
+    {pj, obs: `Obra: ${e.rua || ''}, ${e.numero || ''}${e.complemento ? ' – ' + e.complemento : ''}, ${e.bairro || ''}, ${e.cidade || ''}` + (pj && d.nome ? ` · Responsável: ${d.nome}` : ''), sid: d.sid, ts: new Date(d.enviado_em || Date.now()).getTime(), docNum: pj ? d.cnpj : d.cpf, hist: [{u:'Site', t:hora, txt:'pedido recebido'}]});
 }
 function avisarDono(p){
   aba('wa'); abrirChat('dono');
