@@ -37,6 +37,7 @@ input,select{font:inherit}
 .aud{display:flex;align-items:center;gap:8px;min-width:190px}.aud .pl{width:30px;height:30px;border-radius:50%;background:#1f8a4c;color:#fff;display:grid;place-items:center;font-size:12px;flex:none}.aud .wv{flex:1;height:22px;background:repeating-linear-gradient(90deg,#7a8a80 0 2px,transparent 2px 5px);-webkit-mask:linear-gradient(90deg,#000 0 100%);mask:radial-gradient(ellipse 100% 60% at 50% 50%,#000 60%,transparent 100%)}.aud small{font-size:11px;color:#667}.mimg{display:block;width:210px;max-width:100%;border-radius:6px;margin-bottom:4px;background:#fff}.mdoc{display:flex;gap:9px;align-items:center;background:rgba(0,0,0,.05);border-radius:7px;padding:8px 10px;min-width:200px}.mdoc i{font-style:normal;font-size:26px}.mdoc b{display:block;font-size:13px}.mdoc small{font-size:11px;color:#667}.sims .btn-ia{background:#2457c5;color:#fff}
 .sino{background:transparent;border:1px solid #555;color:#fff;border-radius:8px;padding:5px 8px;font:inherit;font-size:13px;cursor:pointer}.sino.on{border-color:var(--safety);color:var(--safety)}
 .aviso-novo{position:fixed;top:12px;left:50%;transform:translateX(-50%);z-index:90;background:#141518;color:#fff;border:3px solid var(--safety);border-radius:12px;padding:12px 14px;display:flex;gap:12px;align-items:center;box-shadow:0 12px 30px rgba(0,0,0,.35);width:min(420px,calc(100vw - 24px));cursor:pointer;animation:pop .25s ease both}.aviso-novo b{color:var(--safety);display:block}.aviso-novo small{color:#ccc;font-size:12.5px}.aviso-novo .ic{font-size:26px}
+.restr{background:var(--warn-bg);border:1.5px solid var(--warn);border-radius:9px;padding:8px 10px;font-size:13px;color:#7a1a14;display:grid;gap:6px}.restr button{justify-self:start;background:var(--ink);color:#fff;border-radius:8px;padding:7px 11px;font-weight:800;font-size:12.5px}.tit-link{justify-self:start;font-size:12.5px;font-weight:700;text-decoration:underline;color:var(--ink);background:none;padding:0}.tit-orig{font-size:12.5px;color:var(--muted)}.tit-orig b{color:var(--ink)}.lb-ok{color:var(--ok);font-weight:700}.lb-no{color:var(--warn);font-weight:700}
 .dash-acts{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}.lock{font-size:12.5px;background:#141518;color:#fff;border-radius:8px;padding:8px 10px;margin-bottom:12px}.lock b{color:var(--safety)}
 @media (min-width:900px){.tabs{grid-auto-flow:row;grid-auto-columns:auto;grid-template-columns:1fr}.dk{grid-template-columns:repeat(3,minmax(0,1fr))}.dash-2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 18px}}
 @media(max-width:600px){.user-box>span:not(.av){display:none}.user-box{gap:5px}.user-box button{padding:4px 7px}}
@@ -451,6 +452,20 @@ textarea{font:inherit}
   <label class="chk"><input type="checkbox" id="rec-aviso" checked><span>Avisar o cliente com uma mensagem educada no WhatsApp. A mensagem nunca cita restrição de CPF.</span></label>
   <button class="btn btn-d" onclick="confirmarRec()" style="background:var(--warn)">Confirmar recusa</button>
 </div>
+<div class="sheet" id="tit-sheet" role="dialog" aria-label="Trocar titular do pedido">
+  <h3 id="tit-title">Trocar titular <button class="x" onclick="fecharSheets()" aria-label="Fechar">×</button></h3>
+  <p class="note" style="margin:-6px 0 12px">Quando o CPF do cliente tem restrição, a locação pode ficar no nome de outra pessoa. O pedido continua o mesmo e o histórico guarda quem pediu e quem é o novo titular.</p>
+  <div class="f"><label>Quem fez o pedido</label><div id="tit-de" class="tit-orig"></div></div>
+  <div class="seg" id="tit-tipo" style="margin-bottom:10px"><button data-t="pf" onclick="setTitTipo('pf')">Pessoa física</button><button data-t="pj" onclick="setTitTipo('pj')">Empresa</button><button disabled style="opacity:0"></button></div>
+  <div class="f"><label for="tit-nome" id="tit-lb-nome">Nome do novo titular *</label><input id="tit-nome" autocomplete="off" list="cli-dl2" oninput="titSugerir()"><datalist id="cli-dl2"></datalist></div>
+  <div class="row2">
+    <div class="f"><label for="tit-doc" id="tit-lb-doc">CPF *</label><input id="tit-doc" inputmode="numeric" placeholder="000.000.000-00" oninput="titMascara()"></div>
+    <div class="f"><label for="tit-tel">WhatsApp</label><input id="tit-tel" inputmode="tel" placeholder="(22) 99999-0000"></div>
+  </div>
+  <div class="f"><label for="tit-rel">Relação com o cliente</label><select id="tit-rel"><option>Familiar</option><option>Sócio ou colega</option><option>Empresa do cliente</option><option>Dono da obra</option><option>Outro</option></select></div>
+  <div id="tit-info" class="note" style="margin:-2px 0 10px"></div>
+  <button class="btn btn-y" onclick="confirmarTitular()">Trocar titular</button>
+</div>
 <div class="toast" id="toast"></div>
 
 <script>
@@ -756,6 +771,7 @@ function pedCard(p){
   return `<div class="ped" id="pd-${p.id}">
     <div class="hd"><span class="canal c-${p.canal}">${c[0]} ${c[1]}</span><span class="quando">#${p.id} · ${p.quando}</span></div>
     <h4>${p.cli}</h4>
+    ${p.orig ? `<div class="tit-orig">Titular trocado · pedido feito por <b>${p.orig.cli}</b> (${p.orig.rel.toLowerCase()})</div>` : ''}
     ${p.casa ? `<div class="casa-tag">⭐ Cliente da casa · ${p.casa.n} locaç${p.casa.n === 1 ? 'ão' : 'ões'} · ${brl(p.casa.total)}</div>` : ''}
     <ul>${p.itens.map(i => `<li>${foto(i.eq)}<span>${i.qtd > 1 ? i.qtd+'× ' : ''}${EQ[i.eq].nome}</span></li>`).join('')}</ul>
     <div class="meta"><span>${PER[p.per].nome}</span><span>Início ${dm(p.inicio)}</span><span>📍 ${p.bairro}</span><span>${p.tel}</span></div>
@@ -763,6 +779,7 @@ function pedCard(p){
     <div class="val">${brl(pedValor(p))}${p.desc ? `<small>−${p.desc}% negociado</small>` : ''}</div>
     ${p.status === 'negociacao' ? `<span class="pill p-amanha" style="position:static;justify-self:start">Em negociação</span>` : ''}
     ${pend ? `<div class="mini-seg"><span>CPF/CNPJ:</span>${['ok','no','nc'].map(d => `<button class="${d} ${p.doc===d?'on':''}" onclick="docPed(${p.id},'${d}')">${{ok:'Liberado',no:'Restrição',nc:'Não consultado'}[d]}</button>`).join('')}</div>
+    ${p.doc === 'no' ? `<div class="restr"><span>⚠ <b>CPF/CNPJ com restrição.</b> Pergunte se a locação pode ficar no nome de outra pessoa.</span><button onclick="abrirTitular(${p.id})">Trocar titular</button></div>` : `<button class="tit-link" onclick="abrirTitular(${p.id})">✎ Trocar titular (nome e CPF)</button>`}
     <div class="pacts"><button class="ap" onclick="aprovarPed(${p.id})">Aprovar</button><button class="ng" onclick="abrirPed(${p.id})">Negociar</button><button class="rc" onclick="abrirRec(${p.id})">Recusar</button></div>` : ''}
     ${p.status === 'recusado' ? `<div class="motivo">✕ Recusado: ${p.motivo}</div>` : ''}
     ${p.status === 'aprovado' ? `<div class="virou">✓ Aprovado e registrado nas locações</div>` : ''}
@@ -865,7 +882,7 @@ function calcPed(){
     (tmpDoc === 'no' ? `<div style="color:var(--warn)"><span>⚠ Restrição: caução em dobro ou pagamento antecipado</span></div>` : '') +
     (tmpDoc === 'nc' ? `<div style="color:#8a5d00"><span>Consultar o CPF/CNPJ antes de aprovar</span></div>` : '');
 }
-function fecharSheets(){ ['ov','ped-sheet','rec-sheet'].forEach(k => $(k).classList.remove('show')); }
+function fecharSheets(){ ['ov','ped-sheet','rec-sheet','tit-sheet'].forEach(k => $(k).classList.remove('show')); }
 function salvarPedido(aprovar){
   const f = lerForm();
   const p = P(tmpCanal, f.cli, f.tel, f.bairro, f.doc, f.itens, f.per, 0, 'novo', 'agora', {inicio:f.inicio, desc:f.desc, obs:f.obs});
@@ -950,6 +967,7 @@ function clientes(){
   const pega = (nome, tel, pj) => { const k = normNome(nome); if (!m.has(k)) m.set(k, {nome, tel, pj:!!pj, locs:[], peds:[], doc:'nc', docNum:(CADASTRO[nome]||{}).doc || '', desde:(CADASTRO[nome]||{}).desde || 'nov/2026'}); const c = m.get(k); if (tel && /\d/.test(tel) && !/\d/.test(c.tel || '')) c.tel = tel; return c; };
   LOC.forEach(l => { const c = pega(l.cli, l.tel, l.pj); c.locs.push(l); if (l.doc === 'ok' && c.doc !== 'no') c.doc = 'ok'; if (l.doc === 'no') c.doc = 'no'; });
   PED.forEach(p => { const dd = soDig(p.docNum), ja = dd && [...m.values()].find(x => soDig(x.docNum) === dd); const c = ja || pega(p.cli, p.tel, p.pj); c.peds.push(p); if (p.doc === 'ok' && c.doc === 'nc') c.doc = 'ok'; if (p.docNum && !c.docNum) c.docNum = p.docNum; if (p.doc === 'no' || (p.status === 'recusado' && p.motivo === 'Restrição no CPF/CNPJ')) c.doc = 'no'; });
+  PED.forEach(p => { if (!p.orig) return; const c = pega(p.orig.cli, p.orig.tel, false); if (p.orig.docNum && !c.docNum) c.docNum = p.orig.docNum; if (p.orig.doc === 'no') c.doc = 'no'; });
   return [...m.values()].map(c => ({...c, total: c.locs.reduce((s,l) => s + l.valor, 0), naRua: c.locs.filter(l => !l.devolvido).length, atrasos: c.locs.filter(l => status(l) === 'atrasado').length, casa: c.locs.length >= 2, ultima: c.locs.reduce((d,l) => !d || l.saida > d ? l.saida : d, null)}));
 }
 function acharCliente(nome, docNum){
@@ -1128,6 +1146,50 @@ function avisarNovoPedido(p, origem){
   el.innerHTML = `<span class="ic">🔔</span><span><b>Novo pedido #${p.id} ${origem || ''}</b><small>${corpo}</small></span>`;
   el.onclick = () => { el.remove(); irPed('novo'); destacar('pd-' + p.id); }; document.body.appendChild(el); setTimeout(() => el.remove(), 7000);
   clearInterval(piscar); let k = 0; piscar = setInterval(() => { document.title = (k++ % 2) ? tituloOrig : `🔔 Novo pedido #${p.id}`; if (k > 12 || !document.hidden && k > 4) { clearInterval(piscar); document.title = tituloOrig; } }, 900);
+}
+
+/* ---- TROCAR TITULAR (CPF com restrição → locação no nome de outra pessoa) ---- */
+let titId = null, titTipo = 'pf';
+function docOk(v){ const d = String(v).replace(/\D/g, '');
+  if (d.length === 11) { if (/^(\d)\1+$/.test(d)) return false; for (const k of [9, 10]) { let s = 0; for (let i = 0; i < k; i++) s += +d[i] * (k + 1 - i); if ((s * 10 % 11) % 10 !== +d[k]) return false; } return true; }
+  if (d.length === 14) { if (/^(\d)\1+$/.test(d)) return false; const calc = (n) => { const w = n === 12 ? [5,4,3,2,9,8,7,6,5,4,3,2] : [6,5,4,3,2,9,8,7,6,5,4,3,2]; const r = w.reduce((s, x, i) => s + x * +d[i], 0) % 11; return r < 2 ? 0 : 11 - r; }; return calc(12) === +d[12] && calc(13) === +d[13]; }
+  return false; }
+function setTitTipo(t){ titTipo = t; document.querySelectorAll('#tit-tipo button[data-t]').forEach(b => b.classList.toggle('on', b.dataset.t === t));
+  $('tit-lb-doc').textContent = t === 'pj' ? 'CNPJ *' : 'CPF *'; $('tit-doc').placeholder = t === 'pj' ? '00.000.000/0000-00' : '000.000.000-00';
+  $('tit-lb-nome').textContent = t === 'pj' ? 'Razão social do novo titular *' : 'Nome do novo titular *'; titMascara(); }
+function titMascara(){ const el = $('tit-doc'); let d = el.value.replace(/\D/g, '').slice(0, titTipo === 'pj' ? 14 : 11);
+  el.value = titTipo === 'pj' ? d.replace(/^(\d{2})(\d)/, '$1.$2').replace(/^(\d{2})\.(\d{3})(\d)/, '$1.$2.$3').replace(/\.(\d{3})(\d)/, '.$1/$2').replace(/(\d{4})(\d)/, '$1-$2')
+    : d.replace(/(\d{3})(\d)/, '$1.$2').replace(/(\d{3})(\d)/, '$1.$2').replace(/(\d{3})(\d{1,2})$/, '$1-$2');
+  titSugerir(); }
+function titSugerir(){
+  const c = acharCliente($('tit-nome').value, $('tit-doc').value) || clientes().find(x => normNome(x.nome) === normNome($('tit-nome').value) || (soDig(x.docNum) && soDig(x.docNum) === soDig($('tit-doc').value)));
+  if (!c) { $('tit-info').innerHTML = ''; return; }
+  if (!$('tit-doc').value && c.docNum) { $('tit-doc').value = c.docNum; }
+  if (!$('tit-tel').value && /\d/.test(c.tel || '')) $('tit-tel').value = c.tel;
+  $('tit-info').innerHTML = `${c.casa ? '⭐ Cliente da casa · ' : 'Já está no cadastro · '}${c.locs.length} locaç${c.locs.length === 1 ? 'ão' : 'ões'} · ${c.doc === 'ok' ? '<span class="lb-ok">CPF/CNPJ liberado</span>' : c.doc === 'no' ? '<span class="lb-no">também com restrição</span>' : 'CPF/CNPJ ainda não consultado'}`;
+}
+function abrirTitular(id){
+  titId = id; const p = PED.find(x => x.id === id);
+  $('tit-title').firstChild.textContent = `Trocar titular do pedido #${id} `;
+  $('tit-de').innerHTML = `<b>${p.orig ? p.orig.cli : p.cli}</b>${p.doc === 'no' && !p.orig ? ' · <span class="lb-no">CPF com restrição</span>' : ''}`;
+  ['tit-nome','tit-doc','tit-tel'].forEach(k => $(k).value = ''); $('tit-info').innerHTML = '';
+  $('cli-dl2').innerHTML = clientes().filter(c => normNome(c.nome) !== normNome(p.cli)).map(c => `<option value="${c.nome}">`).join('');
+  setTitTipo('pf');
+  $('ov').classList.add('show'); $('tit-sheet').classList.add('show'); setTimeout(() => $('tit-nome').focus(), 250);
+}
+function confirmarTitular(){
+  const p = PED.find(x => x.id === titId), nome = $('tit-nome').value.trim(), doc = $('tit-doc').value.trim();
+  if (!nome) { toast('Escreva o nome do novo titular.'); $('tit-nome').focus(); return; }
+  if (!docOk(doc)) { toast(titTipo === 'pj' ? 'Confira o CNPJ: o número parece incorreto.' : 'Confira o CPF: o número parece incorreto.'); $('tit-doc').focus(); return; }
+  if (soDig(doc) === soDig(p.docNum)) { toast('Esse é o mesmo documento do pedido. Informe o CPF/CNPJ da outra pessoa.'); return; }
+  const antes = {cli: p.cli, docNum: p.docNum, doc: p.doc, tel: p.tel};
+  p.orig ??= {...antes, rel: $('tit-rel').value};
+  p.cli = nome; p.docNum = doc; p.pj = titTipo === 'pj'; p.doc = 'nc'; p.casa = null;
+  if ($('tit-tel').value.trim()) p.tel = $('tit-tel').value.trim();
+  reg(p, `trocou o titular: de ${antes.cli}${antes.doc === 'no' ? ' (CPF com restrição)' : ''} para ${nome} (${$('tit-rel').value.toLowerCase()})`);
+  reconhecer(p);
+  fecharSheets(); render(); irPed(p.status); destacar('pd-' + p.id);
+  toast(p.doc === 'ok' ? `Titular trocado. ${primeiro(nome)} já é cliente da casa e o documento está liberado.` : `Titular trocado para ${primeiro(nome)}. Agora consulte o CPF/CNPJ dele antes de aprovar.`);
 }
 
 /* ---- USUÁRIOS (demonstração; no sistema real o login é feito no banco de dados, com senha criptografada) ---- */
