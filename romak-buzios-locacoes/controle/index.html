@@ -504,7 +504,8 @@ let LOC = [
   L('Construtora Litoral Ltda','(22) 2623-0000','betoneira',2,'m',-70,-40,'ok',{pj:true,devolvido:true}),
   L('Construtora Litoral Ltda','(22) 2623-0000','compactador-sapo',1,'s',-30,-23,'ok',{pj:true,devolvido:true}),
   L('Sérgio Prado','(22) 99820-1234','vibrador-concreto',1,'s',-60,-53,'ok',{devolvido:true}),
-  L('Pousada Mar Azul','(22) 99860-7712','gerador',1,'d',-90,-89,'ok',{pj:true,devolvido:true})
+  L('Pousada Mar Azul','(22) 99860-7712','gerador',1,'d',-90,-89,'ok',{pj:true,devolvido:true}),
+  L('Marcenaria Atlântica','(22) 99843-2210','serra-esquadria',1,'s',-2,5,'ok',{pj:true})
 ];
 const CHATS = {}; // id da locação ou 'dono' -> [{lado, txt, hora}]
 let naoLidas = new Set(), chatAberto = null, passosFeitos = new Set();
@@ -611,7 +612,9 @@ function renderConvs(){
       <div class="mid"><b>${dono ? 'Dono da Romak (você)' : nomeC}</b><p>${(ult.prev || ult.txt).split('\n')[0]}</p></div>${naoLidas.has(k) ? '<span class="badge">1</span>' : ''}</button>`;
   }).join('');
 }
-function render(){ renderHoje(); renderPed(); renderLoc(); renderEst(); renderConvs(); renderCli(); renderDash(); }
+function render(){ renderHoje(); renderPed(); renderLoc(); renderEst(); renderConvs(); renderCli(); renderDash(); salvarEstoqueSite(); }
+// DEMONSTRAÇÃO: o site lê este estoque (mesmo navegador) para mostrar o que está disponível
+function salvarEstoqueSite(){ try { localStorage.setItem('romak_estoque_demo', JSON.stringify(Object.fromEntries(Object.entries(EQ).map(([id,e]) => [id, [Math.max(0, e.qtd - naRua(id)), e.qtd]])))); } catch(x) {} }
 
 /* ======== NAVEGAÇÃO ======== */
 function aba(v){
