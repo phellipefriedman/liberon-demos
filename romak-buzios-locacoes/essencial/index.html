@@ -385,7 +385,13 @@ select,.field input{font:inherit;font-size:15px;border:1.5px solid var(--line);b
 
 <script>
 /* ===== CONFIGURAÇÃO (trocar quando o dono confirmar) ===== */
-const linkWhats = (num, txt) => (/Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent) ? `https://wa.me/${num}?text=` : `https://web.whatsapp.com/send?phone=${num}&text=`) + encodeURIComponent(txt);
+// celular: abre o app pelo wa.me · computador: abre direto o aplicativo do WhatsApp instalado (o navegador pergunta uma vez; marque "Sempre permitir")
+const ehCelular = () => /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent);
+function irWhats(num, txt){
+  const t = encodeURIComponent(txt);
+  if (ehCelular()) { window.open(`https://wa.me/${num}?text=${t}`, 'whatsapp'); return; }
+  window.location.href = `whatsapp://send?phone=${num}&text=${t}`;
+}
 /* ===== PREÇOS E DISPONIBILIDADE (valores de exemplo; no sistema real vêm do estoque da Romak) ===== */
 const PRECO_DIA = {"betoneira": 60, "andaime-fachadeiro": 4, "andaime-tubular": 25, "escora-metalica": 1.5, "escada": 15, "compactador-sapo": 150, "vibrador-concreto": 50, "gerador": 120, "bomba-submersa": 40, "martelete": 70, "furadeira-impacto": 30, "esmerilhadeira": 25, "serra-circular": 35, "serra-esquadria": 60, "lixadeira": 30, "compressor": 50, "plataforma": 5, "bomba-superficie": 40, "serra-tico-tico": 25, "furadeira": 20, "parafusadeira": 20, "plaina": 30, "multiferramenta": 30, "pinador": 30};
 const MULT_PER = {'Diária':1,'Semanal':5,'Mensal':18};
@@ -650,7 +656,7 @@ function send(){
     `\n\nA partir de: ${dataBR||'a combinar'}`;
   enviarAutomacao(v);
   if (WHATSAPP) {
-    window.open(linkWhats(WHATSAPP, msg), 'whatsapp');
+    irWhats(WHATSAPP, msg);
   } else {
     const pv = document.getElementById('preview');
     pv.innerHTML = '<div class="pv-h">Demonstração: esta é a mensagem que chegaria no WhatsApp da Romak</div>';
