@@ -257,11 +257,12 @@ textarea{font:inherit}
     <h2>Entrar</h2>
     <p>Cada funcionário entra com o próprio usuário. Assim o sistema registra quem aprovou, negociou ou recusou cada pedido.</p>
     <div class="lg-users" id="lg-users"></div>
+    <div id="lg-email-box" hidden><label for="lg-email">E-mail</label><input id="lg-email" type="email" autocomplete="username" placeholder="seu e-mail de acesso" style="margin-bottom:10px"></div>
     <label for="lg-senha">Senha</label>
     <input id="lg-senha" type="password" autocomplete="current-password" placeholder="Digite a senha" onkeydown="if(event.key==='Enter')entrar()">
     <button class="go" onclick="entrar()">Entrar</button>
     <div class="lg-err" id="lg-err" role="alert"></div>
-    <div class="lg-hint">Demonstração: a senha de todos os usuários é <b>1234</b>.</div>
+    <div class="lg-hint">Demonstração: a senha dos funcionários é <b>1234</b>.</div>
   </div>
 </div>
 <div class="app">
@@ -842,23 +843,26 @@ function pedidoSite(){
 const USERS = [
   {id:'dono', nome:'Dono', papel:'Proprietário · vê e decide tudo'},
   {id:'ana', nome:'Ana', papel:'Atendente'},
-  {id:'bruno', nome:'Bruno', papel:'Atendente'}
+  {id:'bruno', nome:'Bruno', papel:'Atendente'},
+  {id:'liberon', nome:'Liberon (suporte)', papel:'Super administrador · acesso de suporte', email:'suporte@liberon.com.br', senha:'Liberon@2026', ini:'L'}
 ];
 let USER = null, ATOR = null, lgSel = 'ana';
 const agoraHM = () => new Date().toLocaleTimeString('pt-BR', {hour:'2-digit', minute:'2-digit'});
 function reg(p, txt){ (p.hist ??= []).push({u: ATOR || (USER ? USER.nome : 'Sistema'), t: agoraHM(), txt}); }
 function desenharLogin(){
-  $('lg-users').innerHTML = USERS.map(u => `<button class="${lgSel===u.id?'on':''}" onclick="lgSel='${u.id}';desenharLogin();$('lg-senha').focus()"><i>${u.nome[0]}</i><span><b>${u.nome}</b><small>${u.papel}</small></span></button>`).join('');
+  $('lg-users').innerHTML = USERS.map(u => `<button class="${lgSel===u.id?'on':''}" onclick="lgSel='${u.id}';desenharLogin();$(USERS.find(x=>x.id==='${u.id}').email?'lg-email':'lg-senha').focus()"><i ${u.email?'style="background:#2f6bff;color:#fff"':''}>${u.ini || u.nome[0]}</i><span><b>${u.nome}</b><small>${u.papel}</small></span></button>`).join('');
+  $('lg-email-box').hidden = !USERS.find(u => u.id === lgSel).email;
 }
-function mostrarLogin(){ desenharLogin(); $('lg-senha').value = ''; $('lg-err').textContent = ''; $('login').hidden = false; }
+function mostrarLogin(){ desenharLogin(); $('lg-senha').value = ''; $('lg-email').value = ''; $('lg-err').textContent = ''; $('login').hidden = false; }
 function entrar(){
-  if ($('lg-senha').value !== '1234') { $('lg-err').textContent = 'Senha incorreta.'; return; }
-  USER = USERS.find(u => u.id === lgSel);
+  const u = USERS.find(x => x.id === lgSel);
+  if (u.email ? ($('lg-email').value.trim().toLowerCase() !== u.email || $('lg-senha').value !== u.senha) : $('lg-senha').value !== '1234') { $('lg-err').textContent = u.email ? 'E-mail ou senha incorretos.' : 'Senha incorreta.'; return; }
+  USER = u;
   try { localStorage.setItem('romak_user_demo', USER.id); } catch(e) {}
   $('login').hidden = true; desenharUser(); toast(`Olá, ${USER.nome}! Tudo o que você fizer fica registrado com o seu nome.`);
 }
 function sair(){ try { localStorage.removeItem('romak_user_demo'); } catch(e) {} USER = null; desenharUser(); mostrarLogin(); }
-function desenharUser(){ $('user-box').innerHTML = USER ? `<span class="av">${USER.nome[0]}</span><span><b>${USER.nome}</b><small>${USER.papel.split(' ·')[0]}</small></span><button onclick="sair()">Sair</button>` : ''; }
+function desenharUser(){ $('user-box').innerHTML = USER ? `<span class="av" ${USER.email?'style="background:#2f6bff;color:#fff"':''}>${USER.ini || USER.nome[0]}</span><span><b>${USER.nome}</b><small>${USER.papel.split(' ·')[0]}</small></span><button onclick="sair()">Sair</button>` : ''; }
 (function(){
   let id = null; try { id = localStorage.getItem('romak_user_demo'); } catch(e) {}
   USER = USERS.find(u => u.id === id) || null;
