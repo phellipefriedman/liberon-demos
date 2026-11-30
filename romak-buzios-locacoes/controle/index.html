@@ -28,6 +28,13 @@ input,select{font:inherit}
 .top::after{content:"";display:block;height:6px;margin:12px -16px 0;background:repeating-linear-gradient(-45deg,var(--safety) 0 10px,var(--ink) 10px 20px)}
 .top-row{display:flex;justify-content:space-between;align-items:center;gap:10px}
 .user-box{display:flex;align-items:center;gap:8px;font-size:13px}.user-box .av{width:30px;height:30px;border-radius:50%;background:var(--safety,#ffc21a);color:#141518;display:grid;place-items:center;font-weight:800}.user-box small{display:block;color:#aab;font-size:11px}.user-box button{background:transparent;border:1px solid #555;color:#fff;border-radius:8px;padding:5px 9px;font:inherit;font-size:12px;cursor:pointer}
+.tabs{grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);grid-template-columns:none}.tabs button[hidden]{display:none}
+.dk{display:grid;grid-template-columns:1fr 1fr;gap:10px}.dk .kpi b{font-size:34px}.dk .kpi .up{color:var(--ok);font-weight:800}.dk .kpi .dn{color:var(--warn);font-weight:800}
+.chart{background:#fff;border:2px solid var(--ink);padding:12px 12px 8px;position:relative}.chart svg{display:block;width:100%;height:auto;overflow:visible}.chart .ax{font:600 11px Inter,system-ui,sans-serif;fill:#6b6659}.chart .vl{font:800 12px Inter,system-ui,sans-serif;fill:#141518}.chart rect.b{fill:#cfcabd}.chart rect.b.cur{fill:var(--safety-deep)}.chart rect.b.hov{fill:#141518}.chart line.g{stroke:#ece8df}
+.tip{position:absolute;pointer-events:none;background:#141518;color:#fff;font-size:12.5px;padding:6px 9px;border-radius:7px;white-space:nowrap;transform:translate(-50%,-110%);display:none;z-index:5}.tip b{color:var(--safety)}
+#v-dash .bar-row{grid-template-columns:7.5em minmax(0,1fr) auto}#v-dash .bar-row b{white-space:nowrap;text-align:right}
+.dash-acts{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}.lock{font-size:12.5px;background:#141518;color:#fff;border-radius:8px;padding:8px 10px;margin-bottom:12px}.lock b{color:var(--safety)}
+@media (min-width:900px){.tabs{grid-auto-flow:row;grid-auto-columns:auto;grid-template-columns:1fr}.dk{grid-template-columns:repeat(3,minmax(0,1fr))}.dash-2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 18px}}
 @media(max-width:600px){.user-box>span:not(.av){display:none}.user-box{gap:5px}.user-box button{padding:4px 7px}}
 .cli{background:#fff;border:2px solid var(--ink);padding:12px;display:grid;gap:6px;align-content:start}.cli .top2{display:flex;justify-content:space-between;gap:8px;align-items:start}.cli h4{font-size:17px;font-weight:800}.cli .q{font-size:12.5px;color:var(--muted)}.cli .nums{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:13px}.cli .nums b{font-weight:800}.badge{display:inline-block;font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:.04em;padding:3px 8px;border-radius:99px;white-space:nowrap}.b-casa{background:var(--safety);color:var(--ink)}.b-ok{background:#e3f4ea;color:#17703f}.b-no{background:#fde4e1;color:#b3261e}.b-nc{background:#eceae6;color:#555}.b-rua{background:#141518;color:#fff}.cli details{font-size:13px}.cli summary{cursor:pointer;font-weight:700}.cli details ul{list-style:none;padding:0;margin:6px 0 0;display:grid;gap:3px}.cli details li{display:flex;justify-content:space-between;gap:8px;border-bottom:1px dashed #e4e0d6;padding:3px 0}.busca{width:100%;font:inherit;font-size:16px;border:2px solid var(--ink);border-radius:10px;padding:11px;margin:4px 0 10px;background:#fff}.casa-tag{font-size:12.5px;font-weight:700;background:#fff8e0;border:1.5px solid var(--safety);border-radius:8px;padding:5px 8px}
 .hist{border-top:1px dashed #d8d3c8;padding-top:6px;margin-top:2px;font-size:12px;color:#6b6659;display:grid;gap:2px}.hist b{color:#141518;font-weight:600}
@@ -348,6 +355,26 @@ textarea{font:inherit}
     </div>
   </section>
 
+  <!-- FINANCEIRO (só o dono) -->
+  <section class="view" id="v-dash">
+    <h1 class="hello">Financeiro</h1>
+    <p class="sub">Faturamento da Romak, do dia e do mês. Só o dono vê esta tela.</p>
+    <div class="lock">🔒 Visível apenas para o <b>dono</b>. Os atendentes não veem valores de faturamento.</div>
+    <div class="dk" id="dash-kpis"></div>
+    <div class="sec"><h2>Faturamento por mês</h2></div>
+    <div class="chart" id="ch-mes"></div>
+    <div class="sec"><h2 id="ch-dia-t">Dia a dia</h2></div>
+    <div class="chart" id="ch-dia"></div>
+    <div class="dash-2">
+      <div><div class="sec"><h2>Quem mais fatura</h2></div><div class="bars" id="d-eq"></div></div>
+      <div><div class="sec"><h2>De onde vêm os pedidos</h2></div><div class="bars" id="d-canal"></div></div>
+      <div><div class="sec"><h2>Atendentes no mês</h2></div><div class="bars" id="d-at"></div></div>
+      <div><div class="sec"><h2>Dinheiro que escapou</h2></div><div class="bars" id="d-perda"></div></div>
+    </div>
+    <div class="dash-acts"><button class="btn btn-d" onclick="relatorio('dia')">Relatório do dia no WhatsApp</button><button class="btn btn-y" onclick="relatorio('mes')">Relatório do mês no WhatsApp</button></div>
+    <p class="note">Valores de exemplo. No sistema real, tudo sai das locações registradas.</p>
+  </section>
+
   <!-- CLIENTES -->
   <section class="view" id="v-cli">
     <h1 class="hello">Clientes</h1>
@@ -370,6 +397,7 @@ textarea{font:inherit}
   <button data-v="ped" onclick="aba('ped')"><svg viewBox="0 0 24 24"><path d="M4 4h16v16H4z"/><path d="M4 9h16M9 14h6"/></svg>Pedidos<span class="cnt" id="ped-cnt" style="display:none">0</span></button>
   <button data-v="loc" onclick="aba('loc')"><svg viewBox="0 0 24 24"><path d="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01"/></svg>Locações</button>
   <button data-v="wa" onclick="aba('wa')"><svg viewBox="0 0 24 24"><path d="M21 12a9 9 0 0 1-13.5 7.8L3 21l1.3-4.4A9 9 0 1 1 21 12Z"/></svg>WhatsApp<span class="dot" id="wa-dot" style="display:none"></span></button>
+  <button data-v="dash" onclick="aba('dash')" id="tab-dash" hidden><svg viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>Financeiro</button>
   <button data-v="cli" onclick="aba('cli')"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.6 3.4-5.5 6.5-5.5s5.7 1.9 6.5 5.5"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7M18 14.8c1.9.8 3.1 2.5 3.5 5.2"/></svg>Clientes</button>
   <button data-v="est" onclick="aba('est')"><svg viewBox="0 0 24 24"><path d="M3 7l9-4 9 4-9 4-9-4Z"/><path d="M3 7v10l9 4 9-4V7M12 11v10"/></svg>Estoque</button>
 </nav>
@@ -521,7 +549,7 @@ function renderHoje(){
     <button class="kpi ${atr.length ? 'red' : ''}" onclick="irLoc('atrasado')"><small>Atrasados</small><b>${atr.length}</b><span>${atr.length ? 'precisam de cobrança' : 'tudo em dia'}</span></button>
     <button class="kpi" onclick="irLoc('hoje')"><small>Devolvem hoje</small><b>${hj.length}</b><span>conferir na chegada</span></button>
     <button class="kpi" onclick="irLoc('amanha')"><small>Vencem amanhã</small><b>${am.length}</b><span>lembrete automático</span></button>
-    <div class="kpi"><small>Faturamento 30 dias</small><b>${brl(mes)}</b><span>soma das locações registradas no sistema</span></div>`;
+    ${ehDono() ? `<button class="kpi" onclick="aba('dash')"><small>Faturamento hoje</small><b>${brl(fatHoje())}</b><span>ver o financeiro →</span></button>` : ''}`;
   $('l-pedidos').innerHTML = PED.filter(p => p.status === 'novo' || p.status === 'negociacao').map(pedCard).join('') || '<p class="empty">Nenhum pedido aguardando.</p>';
   $('l-atrasados').innerHTML = atr.map(l => card(l)).join('') || '<p class="empty">Nenhum atraso 🎉</p>';
   $('l-hoje').innerHTML = hj.map(l => card(l)).join('') || '<p class="empty">Nenhuma devolução hoje.</p>';
@@ -562,10 +590,12 @@ function renderConvs(){
       <div class="mid"><b>${dono ? 'Dono da Romak (você)' : nomeC}</b><p>${ult.txt.split('\n')[0]}</p></div>${naoLidas.has(k) ? '<span class="badge">1</span>' : ''}</button>`;
   }).join('');
 }
-function render(){ renderHoje(); renderPed(); renderLoc(); renderEst(); renderConvs(); renderCli(); }
+function render(){ renderHoje(); renderPed(); renderLoc(); renderEst(); renderConvs(); renderCli(); renderDash(); }
 
 /* ======== NAVEGAÇÃO ======== */
 function aba(v){
+  if (v === 'dash' && !ehDono()) { toast('🔒 Só o dono vê o financeiro.'); return; }
+  if (v === 'dash') setTimeout(renderDash, 0);
   document.querySelectorAll('.view').forEach(s => s.classList.toggle('on', s.id === 'v-'+v));
   document.querySelectorAll('.tabs button').forEach(b => b.classList.toggle('on', b.dataset.v === v));
   if (v === 'wa' && !chatAberto) fecharChat();
@@ -731,7 +761,7 @@ function aprovarPed(id, silencioso){
   }
   const ini = difDias(p.inicio);
   p.itens.forEach(i => { const l = L(p.cli, p.tel, i.eq, i.qtd, p.per, ini, ini + PER[p.per].dias, p.doc, {pj:p.pj, ped:p.id}); l.valor = Math.round(l.valor * (1 - p.desc/100)); LOC.unshift(l); });
-  p.status = 'aprovado'; reg(p, 'aprovou o pedido'); render();
+  p.status = 'aprovado'; p._apHoje = true; reg(p, 'aprovou o pedido'); render();
   addMsg('p'+id, 'in', `Olá, ${primeiro(p.cli)}! ✅ Sua locação na Romak está confirmada:\n${itensTxt(p)}\n• Período: ${PER[p.per].nome.toLowerCase()}, de ${dm(p.inicio)} a ${dm(dia(ini + PER[p.per].dias))}\n• Valor: ${brl(pedValor(p))}${p.desc ? ` (com ${p.desc}% de desconto)` : ''}\n• Caução: ${brl(pedCaucao(p))}\n\nChave Pix: romak@exemplo.com.br\nUm dia antes do vencimento a gente te lembra por aqui. 😉`);
   if (!silencioso) toast(`Pedido #${id} aprovado e virou locação.${p.doc === 'no' ? ' Caução reforçada por restrição.' : ''} Cliente avisado no WhatsApp.`);
   return true;
@@ -907,6 +937,81 @@ function renderCli(){
   </div>`).join('') || '<p class="empty">Nenhum cliente encontrado.</p>';
 }
 
+/* ======== FINANCEIRO (só dono e suporte Liberon) ======== */
+const ehDono = () => !!(typeof USER !== 'undefined' && USER && (USER.id === 'dono' || USER.email));
+// histórico de exemplo: faturamento diário dos últimos 7 meses (gerado de forma fixa, sempre igual)
+const HIST = (() => { const out = {}; let x = 7; const rnd = () => (x = (x * 9301 + 49297) % 233280) / 233280;
+  const sazon = [1.25,1.2,1.05,0.95,0.85,0.8,0.8,0.85,0.9,1.0,1.1,1.3];
+  for (let i = 210; i >= 0; i--) { const d = dia(-i), w = d.getDay(); let v = (w === 0 ? 0 : w === 6 ? 380 : 720) * sazon[d.getMonth()] * (0.55 + rnd() * 0.9); if (i === 0) v *= Math.min(1, (new Date().getHours() - 7) / 10 + 0.15); out[iso(d)] = Math.round(v / 10) * 10; }
+  return out; })();
+function aprovadoHoje(){ return PED.filter(p => p.status === 'aprovado' && (p.hist || []).some(h => h.txt === 'aprovou o pedido' && h.t)).filter(p => p._apHoje).reduce((s,p) => s + pedValor(p), 0); }
+const fatHoje = () => (HIST[iso(HOJE)] || 0) + aprovadoHoje();
+function fatMes(ano, mes, ateDia){ let t = 0; for (const [k,v] of Object.entries(HIST)) { const [y,m,d] = k.split('-').map(Number); if (y === ano && m - 1 === mes && (!ateDia || d <= ateDia)) t += v; } if (ano === HOJE.getFullYear() && mes === HOJE.getMonth()) t += aprovadoHoje(); return t; }
+const MESN = ['jan','fev','mar','abr','mai','jun','jul','ago','set','out','nov','dez'];
+function barras(el, dados, fmtTip, opts = {}){
+  const W = Math.max(300, (el.clientWidth || 664) - 24), H = W < 500 ? 170 : 200, pl = 8, pr = 8, pt = 22, pb = 24, n = dados.length, gap = n > 20 ? 2 : 10;
+  const max = Math.max(...dados.map(d => d.v), 1) * 1.08, bw = (W - pl - pr - gap * (n - 1)) / n;
+  const y = (v) => pt + (H - pt - pb) * (1 - v / max);
+  let g = ''; [0.5, 1].forEach(f => { const yy = y(max / 1.08 * f); g += `<line class="g" x1="${pl}" x2="${W-pr}" y1="${yy}" y2="${yy}"/>`; });
+  const bars = dados.map((d,i) => { const x = pl + i * (bw + gap), yy = y(d.v), h = Math.max(0, H - pb - yy), r = Math.min(4, bw / 2);
+    const path = h > r ? `M${x},${H-pb} V${yy+r} Q${x},${yy} ${x+r},${yy} H${x+bw-r} Q${x+bw},${yy} ${x+bw},${yy+r} V${H-pb} Z` : `M${x},${H-pb} V${yy} H${x+bw} V${H-pb} Z`;
+    return `<path class="bp" data-i="${i}" d="${path}" fill="${d.cur ? 'var(--safety-deep)' : '#cfcabd'}"/>` +
+      `<rect data-i="${i}" x="${x - gap/2}" y="${pt}" width="${bw + gap}" height="${H - pt}" fill="transparent"/>` +
+      (d.lab !== undefined ? `<text class="ax" x="${x + bw/2}" y="${H - 7}" text-anchor="middle">${d.lab}</text>` : '') +
+      (d.show ? `<text class="vl" x="${x + bw/2}" y="${yy - 6}" text-anchor="middle">${d.show}</text>` : ''); }).join('');
+  el.innerHTML = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${opts.aria || ''}">${g}<line x1="${pl}" x2="${W-pr}" y1="${H-pb}" y2="${H-pb}" stroke="#141518" stroke-width="1.5"/>${bars}</svg><div class="tip"></div>`;
+  const tip = el.querySelector('.tip'), svg = el.querySelector('svg');
+  const show = (i, ev) => { const d = dados[i], r = el.getBoundingClientRect(); tip.innerHTML = fmtTip(d); tip.style.display = 'block';
+    const x = (ev.touches ? ev.touches[0].clientX : ev.clientX) - r.left; tip.style.left = Math.min(r.width - 70, Math.max(70, x)) + 'px'; tip.style.top = (y(d.v) / H * svg.getBoundingClientRect().height + 12) + 'px';
+    el.querySelectorAll('.bp').forEach(b => b.setAttribute('fill', +b.dataset.i === i ? '#141518' : (dados[+b.dataset.i].cur ? 'var(--safety-deep)' : '#cfcabd'))); };
+  const hide = () => { tip.style.display = 'none'; el.querySelectorAll('.bp').forEach(b => b.setAttribute('fill', dados[+b.dataset.i].cur ? 'var(--safety-deep)' : '#cfcabd')); };
+  el.querySelectorAll('rect[data-i]').forEach(rc => { rc.addEventListener('mousemove', e => show(+rc.dataset.i, e)); rc.addEventListener('touchstart', e => show(+rc.dataset.i, e), {passive:true}); });
+  svg.addEventListener('mouseleave', hide);
+}
+const kfmt = (v) => v >= 1000 ? 'R$ ' + (v/1000).toLocaleString('pt-BR', {maximumFractionDigits: 1}) + ' mil' : brl(v);
+function linhas(el, itens){ const max = Math.max(...itens.map(i => i[1]), 1); el.innerHTML = itens.map(([nm, v, txt]) => `<div class="bar-row"><span>${nm}</span><div class="tr"><i style="width:${v/max*100}%"></i></div><b>${txt ?? v}</b></div>`).join(''); }
+function renderDash(){
+  const tab = $('tab-dash'); if (tab) tab.hidden = !ehDono();
+  if (!ehDono() || !$('dash-kpis')) return;
+  const A = HOJE.getFullYear(), M = HOJE.getMonth(), D = HOJE.getDate(), diasMes = new Date(A, M + 1, 0).getDate();
+  const pm = new Date(A, M - 1, 1), mesAt = fatMes(A, M), mesAntMesmoDia = fatMes(pm.getFullYear(), pm.getMonth(), D), mesAnt = fatMes(pm.getFullYear(), pm.getMonth());
+  const var_ = mesAntMesmoDia ? Math.round((mesAt / mesAntMesmoDia - 1) * 100) : 0, prev = Math.round(mesAt / D * diasMes / 100) * 100;
+  const ontem = HIST[iso(dia(-1))] || 0, hj = fatHoje();
+  const locMes = Math.max(1, Math.round(mesAt / 260)), ticket = Math.round(mesAt / locMes);
+  let melhor = ['—', 0]; for (let d = 1; d <= D; d++) { const dt = new Date(A, M, d), v = d === D ? hj : (HIST[iso(dt)] || 0); if (v > melhor[1]) melhor = [dt.toLocaleDateString('pt-BR', {weekday:'long', day:'2-digit', month:'2-digit'}), v]; }
+  const atr = LOC.filter(l => status(l) === 'atrasado'), aReceber = atr.reduce((s,l) => s + Math.round(EQ[l.eq].dia * l.qtd * (-difDias(l.dev))), 0);
+  $('dash-kpis').innerHTML = `
+    <div class="kpi dark"><small>Hoje</small><b>${brl(hj)}</b><span>ontem: ${brl(ontem)}</span></div>
+    <div class="kpi"><small>No mês até agora</small><b>${kfmt(mesAt)}</b><span><span class="${var_ >= 0 ? 'up' : 'dn'}">${var_ >= 0 ? '▲' : '▼'} ${Math.abs(var_)}%</span> vs. mesmo período de ${MESN[pm.getMonth()]}</span></div>
+    <div class="kpi"><small>Previsão do mês</small><b>${kfmt(prev)}</b><span>no ritmo atual · ${MESN[pm.getMonth()]} fechou em ${kfmt(mesAnt)}</span></div>
+    <div class="kpi"><small>Ticket médio</small><b>${brl(ticket)}</b><span>por locação, cerca de ${locMes} no mês</span></div>
+    <button class="kpi ${aReceber ? 'red' : ''}" onclick="irLoc('atrasado')"><small>Em atraso a receber</small><b>${brl(aReceber)}</b><span>${atr.length} locaç${atr.length === 1 ? 'ão atrasada' : 'ões atrasadas'} →</span></button>
+    <div class="kpi"><small>Melhor dia do mês</small><b>${brl(melhor[1])}</b><span>${melhor[0]}</span></div>`;
+  const meses = []; for (let i = 5; i >= 0; i--) { const d = new Date(A, M - i, 1); const v = fatMes(d.getFullYear(), d.getMonth()); meses.push({v, lab: MESN[d.getMonth()], cur: i === 0, show: kfmt(v).replace('R$ ', ''), nome: MESN[d.getMonth()] + '/' + d.getFullYear()}); }
+  barras($('ch-mes'), meses, d => `${d.nome}: <b>${brl(d.v)}</b>${d.cur ? ' (até hoje)' : ''}`, {aria: 'Faturamento dos últimos 6 meses'});
+  $('ch-dia-t').textContent = 'Dia a dia em ' + HOJE.toLocaleDateString('pt-BR', {month:'long'});
+  const dias = []; for (let d = 1; d <= D; d++) { const dt = new Date(A, M, d), v = d === D ? hj : (HIST[iso(dt)] || 0); dias.push({v, lab: (d === 1 || d % 5 === 0 || d === D) ? d : '', cur: d === D, nome: dm(dt) + ' (' + dt.toLocaleDateString('pt-BR', {weekday:'short'}).replace('.', '') + ')'}); }
+  barras($('ch-dia'), dias, d => `${d.nome}: <b>${brl(d.v)}</b>`, {aria: 'Faturamento por dia no mês'});
+  const peso = Object.entries(EQ).map(([id,e]) => [e.nome.split(' (')[0], e.dia * e.locs * (id === 'betoneira' ? 1.6 : 1)]), tot = peso.reduce((s,[,w]) => s + w, 0);
+  linhas($('d-eq'), peso.map(([n,w]) => [n, Math.round(mesAt * w / tot)]).sort((a,b) => b[1] - a[1]).slice(0,6).map(([n,v]) => [n, v, kfmt(v)]));
+  const canais = [['🌐 Site', 34], ['💬 WhatsApp', 31], ['🏪 Balcão', 15], ['📸 Instagram', 12], ['📞 Telefone', 8]];
+  linhas($('d-canal'), canais.map(([n,p]) => [n, p, p + '%']));
+  const at = {Ana:{ap:14,rc:3}, Bruno:{ap:11,rc:4}};
+  PED.forEach(p => (p.hist || []).forEach(h => { if (at[h.u]) { if (h.txt === 'aprovou o pedido') at[h.u].ap++; if (h.txt.startsWith('recusou')) at[h.u].rc++; } }));
+  linhas($('d-at'), Object.entries(at).map(([n,o]) => [n, o.ap, `${o.ap} aprov. · ${o.rc} recus.`]));
+  const perdas = {}; PED.filter(p => p.status === 'recusado').forEach(p => perdas[p.motivo] = (perdas[p.motivo] || 0) + pedValor(p));
+  linhas($('d-perda'), Object.entries(perdas).sort((a,b) => b[1] - a[1]).map(([m,v]) => [m, v, brl(v)]));
+}
+function relatorio(tipo){
+  if (!ehDono()) return;
+  const A = HOJE.getFullYear(), M = HOJE.getMonth(), D = HOJE.getDate(), pm = new Date(A, M - 1, 1);
+  const ap = PED.filter(p => p.status === 'aprovado').length, rc = PED.filter(p => p.status === 'recusado').length, atr = LOC.filter(l => status(l) === 'atrasado');
+  aba('wa'); abrirChat('dono');
+  if (tipo === 'dia') sistemaEnvia('dono', `📊 Relatório do dia – ${dm(HOJE)}\n\n💰 Faturado hoje: ${brl(fatHoje())}\n📅 Ontem: ${brl(HIST[iso(dia(-1))] || 0)}\n✅ Pedidos aprovados: ${ap}\n✕ Recusados: ${rc}\n🚨 Em atraso: ${atr.length}\n\nNo mês até agora: ${brl(fatMes(A, M))}`);
+  else { const at = fatMes(A, M), ant = fatMes(pm.getFullYear(), pm.getMonth(), D), v = ant ? Math.round((at/ant - 1) * 100) : 0;
+    sistemaEnvia('dono', `📈 Relatório do mês – ${HOJE.toLocaleDateString('pt-BR', {month:'long', year:'numeric'})}\n\n💰 Faturado até ${dm(HOJE)}: ${brl(at)}\n${v >= 0 ? '▲' : '▼'} ${Math.abs(v)}% vs. o mesmo período de ${MESN[pm.getMonth()]}\n🔮 Previsão: ${brl(Math.round(at / D * new Date(A, M + 1, 0).getDate() / 100) * 100)}\n🏆 Mais rentável: betoneira\n📉 Perdemos pedidos por: sem estoque e preço\n🚨 Em atraso: ${atr.length} locações\n\nO relatório completo fica no painel, aba Financeiro.`); }
+}
+
 /* ---- USUÁRIOS (demonstração; no sistema real o login é feito no banco de dados, com senha criptografada) ---- */
 const USERS = [
   {id:'dono', nome:'Dono', papel:'Proprietário · vê e decide tudo'},
@@ -927,9 +1032,9 @@ function entrar(){
   if (u.email ? ($('lg-email').value.trim().toLowerCase() !== u.email || $('lg-senha').value !== u.senha) : $('lg-senha').value !== '1234') { $('lg-err').textContent = u.email ? 'E-mail ou senha incorretos.' : 'Senha incorreta.'; return; }
   USER = u;
   try { localStorage.setItem('romak_user_demo', USER.id); } catch(e) {}
-  $('login').hidden = true; desenharUser(); toast(`Olá, ${USER.nome}! Tudo o que você fizer fica registrado com o seu nome.`);
+  $('login').hidden = true; desenharUser(); render(); toast(`Olá, ${USER.nome}! Tudo o que você fizer fica registrado com o seu nome.`);
 }
-function sair(){ try { localStorage.removeItem('romak_user_demo'); } catch(e) {} USER = null; desenharUser(); mostrarLogin(); }
+function sair(){ try { localStorage.removeItem('romak_user_demo'); } catch(e) {} USER = null; desenharUser(); aba('hoje'); render(); mostrarLogin(); }
 function desenharUser(){ $('user-box').innerHTML = USER ? `<span class="av" ${USER.email?'style="background:#2f6bff;color:#fff"':''}>${USER.ini || USER.nome[0]}</span><span><b>${USER.nome}</b><small>${USER.papel.split(' ·')[0]}</small></span><button onclick="sair()">Sair</button>` : ''; }
 (function(){
   let id = null; try { id = localStorage.getItem('romak_user_demo'); } catch(e) {}
