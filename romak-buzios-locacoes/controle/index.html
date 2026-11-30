@@ -401,7 +401,15 @@ const EQ = {
   'serra-circular':{nome:'Serra circular',qtd:2,dia:35,locs:3,lim:12},
   'serra-esquadria':{nome:'Serra de esquadria',qtd:1,dia:60,locs:2,lim:12},
   'lixadeira':{nome:'Lixadeira',qtd:2,dia:30,locs:4,lim:15},
-  'compressor':{nome:'Compressor de ar',qtd:2,dia:50,locs:3,lim:12}
+  'compressor':{nome:'Compressor de ar',qtd:2,dia:50,locs:3,lim:12},
+  'plataforma':{nome:'Plataforma / prancha',qtd:20,dia:5,locs:2,lim:30},
+  'bomba-superficie':{nome:'Bomba de superfície',qtd:1,dia:40,locs:1,lim:10},
+  'serra-tico-tico':{nome:'Serra tico-tico',qtd:2,dia:25,locs:2,lim:15},
+  'furadeira':{nome:'Furadeira',qtd:3,dia:20,locs:3,lim:15},
+  'parafusadeira':{nome:'Parafusadeira',qtd:3,dia:20,locs:3,lim:15},
+  'plaina':{nome:'Plaina elétrica',qtd:1,dia:30,locs:1,lim:12},
+  'multiferramenta':{nome:'Multiferramenta oscilante',qtd:1,dia:30,locs:1,lim:12},
+  'pinador':{nome:'Pinador pneumático',qtd:1,dia:30,locs:1,lim:12}
 };
 const PER = {d:{nome:'Diária',dias:1,mult:1},s:{nome:'Semanal',dias:7,mult:5},m:{nome:'Mensal',dias:30,mult:18}};
 const HOJE = new Date(); HOJE.setHours(0,0,0,0);
@@ -811,6 +819,47 @@ function pedidoSite(){
 }
 
 render();
+
+/* ---- DEMONSTRAÇÃO: pedidos feitos no site (mesmo navegador) entram aqui ---- */
+const CHAVE_SITE = 'romak_pedidos_demo', vistosSite = new Set();
+function lerSite(){ try { return JSON.parse(localStorage.getItem(CHAVE_SITE) || '[]'); } catch(e) { return []; } }
+function pedidoDoSite(d0){
+  const h = (x) => String(x ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const d = JSON.parse(JSON.stringify(d0), (k, v) => typeof v === 'string' && !['sid','enviado_em','data_inicio','tipo'].includes(k) ? h(v) : v);
+  const perK = {'Diária':'d','Semanal':'s','Mensal':'m'}, per = perK[(d.periodos || [])[0]] || 'd';
+  const itens = (d.itens || []).filter(i => EQ[i.id]).map(i => ({eq:i.id, qtd:Number(i.qtd) || 1}));
+  if (!itens.length) return null;
+  let ini = 0; if (d.data_inicio) { const x = new Date(d.data_inicio + 'T00:00:00'); ini = Math.max(0, Math.round((x - HOJE) / 864e5)); }
+  const e = d.endereco || {}, hora = new Date(d.enviado_em || Date.now()).toLocaleTimeString('pt-BR', {hour:'2-digit', minute:'2-digit'});
+  const pj = d.tipo === 'pj', cli = pj ? (d.razao_social || d.nome) : d.nome;
+  return P('site', cli || 'Cliente do site', 'pelo WhatsApp', e.bairro || '—', 'nc', itens, per, ini, 'novo', 'hoje, ' + hora,
+    {pj, obs: `Obra: ${e.rua || ''}, ${e.numero || ''}${e.complemento ? ' – ' + e.complemento : ''}, ${e.bairro || ''}, ${e.cidade || ''}` + (pj && d.nome ? ` · Responsável: ${d.nome}` : ''), sid: d.sid, docNum: pj ? d.cnpj : d.cpf});
+}
+function avisarDono(p){
+  aba('wa'); abrirChat('dono');
+  const x = String(p.docNum || '').replace(/\D/g, ''), doc = !x ? 'Documento' : p.pj ? `CNPJ ${x.slice(0,2)}.***.***/****-${x.slice(-2)}` : `CPF ${x.slice(0,3)}.***.***-${x.slice(-2)}`;
+  sistemaEnvia('dono', `🆕 Novo pedido #${p.id} pelo site\n\n👤 ${p.cli} – ${p.bairro}\n${itensTxt(p)} – ${PER[p.per].nome.toLowerCase()}\n📅 Início: ${dm(p.inicio)}\n💰 ${brl(pedValor(p))}\n🔎 ${doc}: consultar antes de aprovar\n\n1️⃣ Aprovar\n2️⃣ Recusar\n3️⃣ Abrir no painel para negociar`, () => {
+    respostas.dono = [
+      {txt:'1', lb:'1 · Aprovar', acao: () => { p.doc = 'ok'; const ok = aprovarPed(p.id, true); sistemaEnvia('dono', ok ? `✅ Pedido #${p.id} aprovado.\nLocação registrada, estoque atualizado e ${primeiro(p.cli)} já recebeu a confirmação no WhatsApp.` : `⚠️ Não deu para aprovar o pedido #${p.id}: confira o estoque no painel.`, () => { if (ok) { addMsg('dono', 'sys', '✓ Painel atualizado'); toast('Aprovado pelo WhatsApp. Tudo registrado!'); } }); }},
+      {txt:'2', lb:'2 · Recusar', acao: () => abrirRec(p.id)},
+      {txt:'3', lb:'3 · Abrir no painel', acao: () => { irPed('novo'); setTimeout(() => abrirPed(p.id), 250); }}
+    ]; desenharChat();
+  });
+}
+function importarSite(avisar){
+  const limite = Date.now() - 2 * 864e5; let novos = [];
+  lerSite().forEach(d => {
+    if (!d.sid || vistosSite.has(d.sid)) return; vistosSite.add(d.sid);
+    if (new Date(d.enviado_em || 0).getTime() < limite) return;
+    const p = pedidoDoSite(d); if (p) { PED.unshift(p); novos.push(p); }
+  });
+  if (!novos.length) return;
+  render();
+  if (avisar) { toast('🆕 Novo pedido chegou pelo site!'); avisarDono(novos[novos.length - 1]); }
+}
+importarSite(false);
+window.addEventListener('storage', e => { if (e.key === CHAVE_SITE) importarSite(true); });
+document.addEventListener('visibilitychange', () => { if (!document.hidden) importarSite(true); });
 </script>
 </body>
 </html>

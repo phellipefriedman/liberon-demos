@@ -933,7 +933,6 @@ function docTxt(v){
    O resultado da consulta NUNCA aparece para o cliente no site. */
 const N8N_WEBHOOK = "";
 function enviarAutomacao(v){
-  if (!N8N_WEBHOOK) return;
   const dados = {
     tipo, nome: v('f-nome'), cpf: v('f-cpf'), razao_social: v('f-razao'), cnpj: v('f-cnpj'),
     endereco: {rua: v('f-rua'), numero: v('f-num'), complemento: v('f-comp'), bairro: v('f-bairro'), cidade: v('f-cidade'), cep: v('f-cep')},
@@ -941,7 +940,10 @@ function enviarAutomacao(v){
     itens: Object.keys(carrinho).map(id => ({id, qtd: carrinho[id].qtd, periodo: carrinho[id].periodo})),
     idioma: (typeof lang !== 'undefined' ? lang : 'pt'), enviado_em: new Date().toISOString()
   };
-  try { fetch(N8N_WEBHOOK, {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(dados), keepalive:true}).catch(() => {}); } catch(e) {}
+    // DEMONSTRAÇÃO: guarda o pedido neste navegador para ele aparecer no painel de controle
+  try { const k = 'romak_pedidos_demo'; const a = JSON.parse(localStorage.getItem(k) || '[]'); a.push({...dados, sid: Date.now() + '-' + Math.random().toString(36).slice(2,7), periodos: dados.itens.map(i => i.periodo)}); localStorage.setItem(k, JSON.stringify(a.slice(-15))); } catch(e) {}
+  if (!N8N_WEBHOOK) return;
+try { fetch(N8N_WEBHOOK, {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(dados), keepalive:true}).catch(() => {}); } catch(e) {}
 }
 
 function send(){
