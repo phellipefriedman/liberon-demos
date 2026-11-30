@@ -1062,5 +1062,56 @@ renderStatic(); renderFeatured(); renderCart(); rota();
   cep.addEventListener('input', buscar); cep.addEventListener('blur', buscar);
 })();
 </script>
+<script>
+/* ===== LOCALIZAÇÃO DA OBRA: estou na obra (GPS) · não estou na obra (link do Maps ou endereço digitado) ===== */
+(function(){
+  const btn = document.getElementById('loc-btn'); if (!btn) return;
+  if (typeof T === 'object' && T) Object.assign(T, {
+    'Localização da obra no mapa':['Site location on the map','Ubicación de la obra en el mapa'],'(opcional)':['(optional)','(opcional)'],
+    'Estou na obra: usar minha localização atual':['I’m on site: use my current location','Estoy en la obra: usar mi ubicación actual'],
+    'Não estou na obra':['I’m not on site','No estoy en la obra'],
+    'Sem problema. Abra o Google Maps, toque e segure no local da obra, toque em Compartilhar e cole o link aqui.':['No problem. Open Google Maps, press and hold on the site, tap Share and paste the link here.','Sin problema. Abre Google Maps, mantén presionado el lugar de la obra, toca Compartir y pega el enlace aquí.'],
+    'Cole aqui o link do Google Maps':['Paste the Google Maps link here','Pega aquí el enlace de Google Maps'],
+    'Se deixar em branco, mandamos o endereço digitado com um link do mapa.':['If left blank, we send the typed address with a map link.','Si lo dejas en blanco, enviamos la dirección escrita con un enlace del mapa.'],
+    'Conferir o endereço digitado no mapa ↗':['Check the typed address on the map ↗','Ver la dirección escrita en el mapa ↗'],
+    '✓ Link do mapa adicionado':['✓ Map link added','✓ Enlace del mapa agregado'],'Esse link não parece ser de um mapa. Confira e cole de novo.':['That doesn’t look like a map link. Check and paste again.','Ese enlace no parece de un mapa. Revisa y pégalo de nuevo.'],
+    'Remover':['Remove','Quitar']
+  });
+  const t = (x) => (typeof tr === 'function' ? tr(x) : x);
+  const css = document.createElement('style');
+  css.textContent = '.loc-box{border:1.5px solid rgba(0,0,0,.14);border-radius:12px;padding:10px;display:grid;gap:8px;background:rgba(255,255,255,.55)}.loc-h{font-weight:800;font-size:13.5px}.loc-h small{font-weight:500;opacity:.65}.loc-alt{width:100%;padding:11px;border-radius:10px;border:1.5px solid rgba(0,0,0,.2);background:transparent;font:inherit;font-weight:700;font-size:14px;cursor:pointer}.loc-alt.on{background:#141518;color:#fff;border-color:#141518}.loc-alt-box{display:grid;gap:6px;font-size:13px}.loc-alt-box p{margin:0;opacity:.8;line-height:1.4}.loc-alt-box input{width:100%;box-sizing:border-box;font:inherit;font-size:16px;padding:11px;border-radius:10px;border:1.5px solid rgba(0,0,0,.2)}.loc-alt-box a{font-weight:700;color:inherit}.loc-msg{font-size:12.5px;font-weight:700}.loc-rm{background:none;border:0;text-decoration:underline;font:inherit;font-size:12.5px;cursor:pointer;justify-self:start;padding:0}';
+  document.head.appendChild(css);
+  const box = document.createElement('div'); box.className = 'loc-box';
+  box.innerHTML = `<div class="loc-h">📍 ${t('Localização da obra no mapa')} <small>${t('(opcional)')}</small></div>`;
+  btn.replaceWith(box); box.appendChild(btn);
+  const txt = document.getElementById('loc-txt'); txt.textContent = t('Estou na obra: usar minha localização atual');
+  const rm = document.createElement('button'); rm.type = 'button'; rm.className = 'loc-rm'; rm.textContent = t('Remover'); rm.hidden = true; box.appendChild(rm);
+  const alt = document.createElement('button'); alt.type = 'button'; alt.className = 'loc-alt'; alt.textContent = '🗺️ ' + t('Não estou na obra'); box.appendChild(alt);
+  const ab = document.createElement('div'); ab.className = 'loc-alt-box'; ab.hidden = true;
+  ab.innerHTML = `<p>${t('Sem problema. Abra o Google Maps, toque e segure no local da obra, toque em Compartilhar e cole o link aqui.')}</p>
+    <input id="f-maplink" type="url" inputmode="url" placeholder="${t('Cole aqui o link do Google Maps')}"><span class="loc-msg" id="map-msg"></span>
+    <p>${t('Se deixar em branco, mandamos o endereço digitado com um link do mapa.')}</p><a id="loc-ver" href="#" target="_blank" rel="noopener">${t('Conferir o endereço digitado no mapa ↗')}</a>`;
+  box.appendChild(ab);
+  const v = (id) => (document.getElementById(id) || {}).value || '';
+  const endBusca = () => [v('f-rua') && (v('f-rua').trim() + (v('f-num') ? ', ' + v('f-num').trim() : '')), v('f-bairro'), (v('f-cidade') || 'Armação dos Búzios').replace(/\s[–-]\s?[A-Z]{2}$/, ''), 'RJ'].filter(Boolean).join(', ');
+  const linkEnd = () => 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(endBusca());
+  const ehMapa = (u) => /^https?:\/\/([a-z0-9-]+\.)*(google\.[a-z.]+\/maps|maps\.google\.[a-z.]+|maps\.app\.goo\.gl|goo\.gl\/maps|waze\.com|maps\.apple\.com|openstreetmap\.org)/i.test(u.trim());
+  let origem = '';
+  const atualizar = () => { rm.hidden = !localizacao; };
+  alt.addEventListener('click', () => { const on = ab.hidden; ab.hidden = !on; alt.classList.toggle('on', on); if (on) { if (origem === 'gps') { localizacao = ''; origem = ''; btn.classList.remove('ok'); txt.textContent = t('Estou na obra: usar minha localização atual'); } setTimeout(() => document.getElementById('f-maplink').focus(), 50); } atualizar(); });
+  btn.addEventListener('click', () => { ab.hidden = true; alt.classList.remove('on'); const ml = document.getElementById('f-maplink'); if (ml) ml.value = ''; origem = 'gps'; setTimeout(atualizar, 400); });
+  const ml = document.getElementById('f-maplink'), mm = document.getElementById('map-msg');
+  ml.addEventListener('input', () => { const u = ml.value.trim();
+    if (!u) { if (origem === 'link') { localizacao = ''; origem = ''; } mm.textContent = ''; atualizar(); return; }
+    if (ehMapa(u)) { localizacao = u; origem = 'link'; mm.style.color = '#1f8a4c'; mm.textContent = t('✓ Link do mapa adicionado'); }
+    else { if (origem === 'link') { localizacao = ''; origem = ''; } mm.style.color = '#b3261e'; mm.textContent = t('Esse link não parece ser de um mapa. Confira e cole de novo.'); }
+    atualizar(); });
+  document.getElementById('loc-ver').addEventListener('click', (e) => { e.currentTarget.href = linkEnd(); });
+  rm.addEventListener('click', () => { localizacao = ''; origem = ''; btn.classList.remove('ok'); txt.textContent = t('Estou na obra: usar minha localização atual'); ml.value = ''; mm.textContent = ''; atualizar(); });
+  // se ninguém marcou a localização, manda o endereço digitado como link do mapa
+  const _send = send;
+  send = function(){ let auto = false; if (!localizacao && v('f-rua').trim()) { localizacao = linkEnd(); auto = true; } try { return _send.apply(this, arguments); } finally { if (auto) localizacao = ''; } };
+})();
+</script>
 </body>
 </html>
