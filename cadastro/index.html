@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#14110f">
+<title>Liberon Agenda · Teste grátis</title>
+<style>
+  :root{--bg:#14110f;--card:#1e1a17;--card2:#262019;--line:#332c27;--text:#f3ede6;--muted:#a59a8f;--accent:#d9a441;--ink:#1a1408;--ok:#5cb87a}
+  *{box-sizing:border-box;margin:0;padding:0;min-width:0}
+  html,body{background:var(--bg);color:var(--text);font:16px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;-webkit-font-smoothing:antialiased}
+  body{padding-bottom:calc(30px + env(safe-area-inset-bottom));overflow-x:clip}
+  .wrap{max-width:560px;margin:0 auto;padding:0 18px}
+  .hero{padding:calc(34px + env(safe-area-inset-top)) 0 10px}
+  .kicker{font-size:13px;color:var(--accent);font-weight:700;letter-spacing:.06em}
+  h1{font-size:clamp(28px,7vw,38px);line-height:1.08;margin:8px 0 12px;text-wrap:balance}
+  .lead{color:var(--muted);font-size:17px}
+  .pill{display:inline-block;background:var(--accent);color:var(--ink);font-weight:800;border-radius:999px;padding:6px 14px;margin-top:14px;font-size:15px}
+  .bens{display:grid;gap:10px;margin:22px 0}
+  .bem{display:grid;grid-template-columns:34px minmax(0,1fr);gap:12px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:13px}
+  .bem i{font-style:normal;font-size:22px;line-height:34px;text-align:center;background:var(--card2);border-radius:10px}
+  .bem b{display:block}.bem span{color:var(--muted);font-size:14px}
+  form{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:18px;margin-top:8px}
+  form h2{font-size:21px;margin-bottom:4px}
+  .sub{color:var(--muted);font-size:14px;margin-bottom:6px}
+  label{display:block;font-size:14px;color:var(--muted);margin:12px 0 5px}
+  input{width:100%;background:var(--card2);border:1.5px solid var(--line);color:var(--text);border-radius:12px;padding:14px;font-size:17px;outline:none}
+  input:focus{border-color:var(--accent)}
+  .btn{display:block;width:100%;border:0;border-radius:14px;padding:17px;font-size:17px;font-weight:800;background:var(--accent);color:var(--ink);margin-top:18px;cursor:pointer;text-align:center;text-decoration:none}
+  .btn:disabled{opacity:.6}
+  .fine{color:var(--muted);font-size:13px;margin-top:12px;text-align:center}
+  .err{color:#f4b2a7;background:#3a1f1b;border:1px solid #5c2d26;border-radius:10px;padding:10px 12px;margin-top:12px;font-size:14px}
+  .vend{background:#2a2216;border:1px solid #4a3a1c;color:var(--accent);border-radius:10px;padding:8px 12px;font-size:13px;margin-top:14px}
+  .hp{position:absolute;left:-9999px}
+  .ok{text-align:center;padding:50px 0}
+  .ok .c{width:76px;height:76px;border-radius:50%;background:var(--ok);display:grid;place-items:center;margin:0 auto 18px;font-size:40px;color:#0f2416}
+  .preco{display:flex;justify-content:space-between;align-items:center;gap:10px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin-top:14px}
+  .preco b{font-size:22px;white-space:nowrap}
+  .nf body{padding-bottom:110px}
+  footer{color:#6d635a;font-size:12px;text-align:center;margin-top:26px}
+</style>
+</head>
+<body>
+<script>if(/netlify\.app$/.test(location.hostname)) document.documentElement.classList.add("nf");</script>
+<div class="wrap" id="app">
+  <div class="hero">
+    <div class="kicker">LIBERON AGENDA · PARA BARBEARIAS</div>
+    <h1>Seus clientes agendam sozinhos e voltam mais vezes.</h1>
+    <p class="lead">Agenda pelo celular, sem app, com lembretes, fidelidade e a lista de quem sumiu para você chamar de volta.</p>
+    <span class="pill">15 dias grátis · sem cartão</span>
+    <div id="vend"></div>
+  </div>
+
+  <div class="bens">
+    <div class="bem"><i>📅</i><div><b>Agendamento pelo link</b><span>O cliente escolhe serviço, barbeiro e horário em 30 segundos.</span></div></div>
+    <div class="bem"><i>🔁</i><div><b>Cliente de volta</b><span>Lista diária de quem sumiu, com a mensagem pronta no seu WhatsApp.</span></div></div>
+    <div class="bem"><i>🎁</i><div><b>Fidelidade e aniversário</b><span>O sistema conta os cortes e lembra dos aniversariantes.</span></div></div>
+    <div class="bem"><i>💰</i><div><b>Relatório do mês</b><span>Você vê quanto dinheiro o sistema trouxe de volta.</span></div></div>
+  </div>
+
+  <form id="f" novalidate>
+    <h2>Comece seu teste grátis</h2>
+    <p class="sub">Leva 1 minuto. Você já sai com o painel e o link de agendamento prontos.</p>
+    <label for="nb">Nome da barbearia</label><input id="nb" autocomplete="organization" placeholder="Ex.: Barbearia do Zé" required>
+    <label for="nd">Seu nome</label><input id="nd" autocomplete="name" placeholder="Como você se chama?" required>
+    <label for="nz">WhatsApp da barbearia</label><input id="nz" type="tel" inputmode="tel" autocomplete="tel" placeholder="(22) 99999-9999" required>
+    <label for="ne">E-mail</label><input id="ne" type="email" autocomplete="email" placeholder="voce@email.com" required>
+    <label for="ns">Crie uma senha</label><input id="ns" type="password" autocomplete="new-password" placeholder="Mínimo de 8 caracteres" required>
+    <input class="hp" id="site" tabindex="-1" autocomplete="off" aria-hidden="true">
+    <button class="btn" id="go">Criar minha conta grátis</button>
+    <div id="erro"></div>
+    <div class="preco"><span>Depois do teste, se quiser continuar</span><b>R$ 69,90/mês</b></div>
+    <p class="fine">Sem fidelidade. Pague por Pix, boleto ou cartão só se gostar.</p>
+  </form>
+  <footer>Liberon · Soluções inteligentes</footer>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script>
+{
+const SUPABASE_URL = "https://lxvlaeuswxiivyknabqh.supabase.co";
+const SUPABASE_KEY = "sb_publishable_HlKhHvTefRcgjCQdkgXnZQ_tV4bbu7d";
+const params = new URLSearchParams(location.search);
+const vendedor = (params.get("v") || "").trim().toUpperCase();
+if(vendedor){ try{ localStorage.setItem("liberon_vendedor", vendedor); }catch(e){} }
+const codigo = vendedor || (()=>{ try{ return localStorage.getItem("liberon_vendedor")||""; }catch(e){ return ""; } })();
+if(codigo) document.getElementById("vend").innerHTML = `<div class="vend">Indicação: <b>${codigo.replace(/[^A-Z0-9-]/g,"")}</b></div>`;
+
+const $ = id => document.getElementById(id);
+const z = $("nz");
+z.oninput = () => { const d=z.value.replace(/\D/g,"").slice(0,11);
+  z.value = d.length<=2 ? (d?`(${d}`:"") : d.length<=7 ? `(${d.slice(0,2)}) ${d.slice(2)}` : `(${d.slice(0,2)}) ${d.slice(2,d.length-4)}-${d.slice(-4)}`; };
+const erro = m => { $("erro").innerHTML = m ? `<div class="err">${m}</div>` : ""; };
+
+$("f").onsubmit = async e => {
+  e.preventDefault(); erro("");
+  const dados = { nome_barbearia:$("nb").value.trim(), dono_nome:$("nd").value.trim(), whatsapp:z.value, email:$("ne").value.trim(),
+                  senha:$("ns").value, vendedor:codigo, site:$("site").value };
+  if(!dados.nome_barbearia || !dados.dono_nome) return erro("Preencha o nome da barbearia e o seu nome.");
+  const d = dados.whatsapp.replace(/\D/g,""); if(d.length<10 || d.length>11) return erro("Confira o WhatsApp com DDD.");
+  if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(dados.email)) return erro("Confira o e-mail.");
+  if(dados.senha.length<8) return erro("A senha precisa ter pelo menos 8 caracteres.");
+  const b=$("go"); b.disabled=true; b.textContent="Criando sua conta…";
+  try{
+    const r = await fetch(`${SUPABASE_URL}/functions/v1/entrada-cadastro`, {method:"POST", headers:{"Content-Type":"application/json", apikey:SUPABASE_KEY}, body:JSON.stringify(dados)});
+    const j = await r.json().catch(()=>({erro:"Erro de conexão."}));
+    if(!r.ok || j.erro){
+      if(j.ja_existe) return erro(`${j.erro} <a href="/painel/" style="color:inherit">Abrir o painel</a>`);
+      throw new Error(j.erro || "Não foi possível criar a conta.");
+    }
+    try{ localStorage.removeItem("liberon_vendedor"); }catch(e){}
+    // entra direto no painel
+    if(window.supabase){ const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+      await sb.auth.signInWithPassword({email:dados.email.toLowerCase(), password:dados.senha}); }
+    const fim = new Date(j.teste_ate+"T12:00:00").toLocaleDateString("pt-BR",{day:"numeric",month:"long"});
+    $("app").innerHTML = `<div class="ok"><div class="c">✓</div><h1 style="font-size:30px">Conta criada!</h1>
+      <p class="lead">Seu teste grátis vai até <b style="color:var(--text)">${fim}</b>.<br>Já deixamos 3 serviços e o horário de seg a sáb cadastrados. Ajuste no painel em Cadastro.</p>
+      <a class="btn" href="/painel/">Abrir meu painel</a></div>`;
+  }catch(err){ erro(err.message); }
+  finally{ const g=$("go"); if(g){ g.disabled=false; g.textContent="Criar minha conta grátis"; } }
+};
+}
+</script>
+</body>
+</html>
