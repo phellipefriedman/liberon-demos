@@ -71,6 +71,8 @@
   .wd{width:100%;appearance:none;-webkit-appearance:none;background:var(--card2) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%23a59a8f' stroke-width='2' fill='none'/%3E%3C/svg%3E") no-repeat right 12px center;color:var(--text);border:1px solid var(--line);border-radius:10px;padding:12px 30px 12px 12px;font:inherit;font-size:16px}
   .werr{background:#3a1d18;border:1px solid #6b2e25;color:#f3b4a8;border-radius:10px;padding:10px 12px;font-size:14px;margin-bottom:10px}
   .wrod{padding:12px 16px calc(12px + env(safe-area-inset-bottom));border-top:1px solid var(--line);background:var(--bg)}
+  .ajuda{margin:6px 0 4px;color:var(--muted);font-size:14px}.ajuda summary{color:var(--accent);cursor:pointer}
+  .passos{padding-left:20px;color:var(--muted);font-size:14px;margin:8px 0}.passos li{margin:5px 0}.passos b{color:var(--text)}
   .linkbtn{background:none;border:0;color:var(--muted);font-size:14px;padding:8px}
   .faixa{position:sticky;top:0;z-index:7;background:var(--accent);color:var(--ink);text-align:center;font-weight:800;letter-spacing:.2em;font-size:12px;padding:calc(4px + env(safe-area-inset-top)) 0 4px}
   .faixa + header.top{top:24px}
@@ -177,9 +179,9 @@ function criarDemo(){
   const mk = (dia,hm,ci,bi,si,st) => ({id:"a"+Math.random().toString(36).slice(2,8),inicio:new Date(`${dia}T${hm}:00-03:00`).toISOString(),
      barbeiro_id:B[bi].id,servico_id:S[si].id,status:st,lembrete_enviado:false,avaliacao_pedida:false,cliente_id:"c"+ci,clientes:{nome:C[ci][0],whatsapp:C[ci][1],avaliacao_pedida_em:ci===1?"2026-10-10T15:00:00Z":null}});
   const A = [mk(h,"09:00",0,0,2,"concluido"),mk(h,"10:00",1,0,1,"marcado"),mk(h,"10:30",2,1,0,"faltou"),mk(h,"11:00",3,1,3,"marcado"),
-             mk(h,"14:00",4,0,2,"marcado"),mk(h,"15:30",5,1,1,"marcado"),mk(addDias(h,1),"09:30",6,0,1,"marcado"),mk(addDias(h,1),"16:00",7,1,2,"marcado")];
+             Object.assign(mk(h,"14:00",4,0,2,"marcado"),{sinal_valor:32.5}),mk(h,"15:30",5,1,1,"marcado"),mk(addDias(h,1),"09:30",6,0,1,"marcado"),mk(addDias(h,1),"16:00",7,1,2,"marcado")];
   return {
-    barbearia:{id:"demo",nome:"Barbearia Exemplo",whatsapp:"5522999990000",endereco:"Rua das Pedras, 120 – Búzios",intervalo_retorno_dias:20,
+    barbearia:{id:"demo",nome:"Barbearia Exemplo",sinal_pct:50,pix_chave:"+5522999990000",pix_nome:"Barbearia Exemplo",pix_cidade:"Buzios",cancelamento_horas:24,configurada:true,whatsapp:"5522999990000",endereco:"Rua das Pedras, 120 – Búzios",intervalo_retorno_dias:20,
       link_google:"https://g.page/r/exemplo/review",fidelidade_meta:10,aniversario_presente:"10% de desconto no próximo corte",mensalidade:69.90},
     fid:{c0:3,c1:9,c2:1,c3:4,c4:12,c5:0,c6:6,c7:2},
     espera:[{id:"e1",cliente_id:"c20",data:h,avisado_em:null,clientes:{nome:"Bruno Telles",whatsapp:"5522988110020"},barbeiros:{nome:"Diego"},servicos:{nome:"Corte"}},
@@ -197,6 +199,7 @@ function apiDemo(){
     async perfil(){ return {papel:"super_admin", barbearias:[D.barbearia,{id:"demo2",nome:"Barbearia do Zé (outra conta)"}]}; },
     async base(){ return {barbearia:D.barbearia, servicos:D.servicos, barbeiros:D.barbeiros, horarios:D.horarios, bs:D.bs}; },
     async agenda(_, dia){ return D.ag.filter(a => new Intl.DateTimeFormat("en-CA",{timeZone:TZ}).format(new Date(a.inicio))===dia).sort((a,b)=>a.inicio.localeCompare(b.inicio)); },
+    async sinal(id, pago){ D.ag.find(x=>x.id===id).sinal_pago_em = pago ? new Date().toISOString() : null; },
     async status(id, st){ const a=D.ag.find(x=>x.id===id); if(a.status!=="concluido" && st==="concluido") D.fid[a.cliente_id]=(D.fid[a.cliente_id]||0)+1;
       if(a.status==="concluido" && st!=="concluido") D.fid[a.cliente_id]=Math.max(0,(D.fid[a.cliente_id]||0)-1); a.status = st; },
     async lembretes(bid){ return (await this.agenda(bid, addDias(hojeISO(),1))).filter(a=>["marcado","confirmado"].includes(a.status)); },
@@ -269,10 +272,11 @@ function apiReal(sb){
       return {barbearia, servicos, barbeiros, horarios, bs};
     },
     async agenda(bid, dia){
-      return ok(await t.from("agendamentos").select("id,inicio,fim,status,lembrete_enviado,avaliacao_pedida,cliente_id,barbeiro_id,servico_id,clientes(nome,whatsapp,avaliacao_pedida_em)")
+      return ok(await t.from("agendamentos").select("id,inicio,fim,status,lembrete_enviado,avaliacao_pedida,sinal_valor,sinal_pago_em,cliente_id,barbeiro_id,servico_id,clientes(nome,whatsapp,avaliacao_pedida_em)")
         .eq("barbearia_id",bid).gte("inicio",`${dia}T00:00:00-03:00`).lt("inicio",`${addDias(dia,1)}T00:00:00-03:00`).order("inicio"));
     },
     async status(id, st){ ok(await t.from("agendamentos").update({status:st}).eq("id",id)); },
+    async sinal(id, pago){ ok(await t.from("agendamentos").update({sinal_pago_em: pago ? new Date().toISOString() : null}).eq("id",id)); },
     async lembretes(bid){ return (await this.agenda(bid, addDias(hojeISO(),1))).filter(a=>["marcado","confirmado"].includes(a.status)); },
     async marcarLembrete(id, bid, cli){ ok(await t.from("agendamentos").update({lembrete_enviado:true}).eq("id",id)); await this.contato(bid, cli, "lembrete", id); },
     async retorno(bid){ return ok(await t.from("retorno_pendente").select("*").eq("barbearia_id",bid).order("dias_desde",{ascending:false})); },
@@ -401,7 +405,7 @@ function boasVindas(){
   const d=document.createElement("div"); d.className="bv";
   d.innerHTML=`<div class="cx"><div class="ic">🎉</div><h2>Conta criada!</h2>
     <p>Sua conta é <b>gratuita por 15 dias</b>, até <b>${esc(fim)}</b>. Sem cartão.</p>
-    <p style="font-size:14px">Agora são 3 passos rápidos: seus serviços e preços, quem atende e os horários.</p>
+    <p style="font-size:14px">Agora são 4 passos rápidos: seus serviços e preços, quem atende, os horários e o link do Google.</p>
     <div style="height:12px"></div><button class="btn" id="bvOk">Configurar minha barbearia</button></div>`;
   document.body.appendChild(d);
   const fechar=()=>{ d.remove(); if(precisaConfigurar()) abrirConfig(); };
@@ -505,16 +509,59 @@ function vAgenda(){
     return `<div class="ag"><div class="h">${hora(a.inicio)}<small>${s.duracao_min||""} min</small></div><div>
       <div class="nome">${esc(c.nome||"Cliente")}</div>
       <div class="info">${esc(s.nome)} · ${esc(barbeiro(a.barbeiro_id).nome)} · ${brl(s.preco)}</div>
-      <span class="pill p-${a.status}">${rot}</span> ${pillFid(a)}
+      <span class="pill p-${a.status}">${rot}</span> ${pillFid(a)} ${pillSinal(a)}
       <div class="acts">
         ${aberto?`<button class="act ok" data-st="concluido" data-id="${a.id}">✓ Atendido</button><button class="act no" data-st="faltou" data-id="${a.id}">Faltou</button><button class="act" data-st="cancelado" data-id="${a.id}">Cancelar</button>`
                 :`<button class="act" data-st="marcado" data-id="${a.id}">Desfazer</button>`}
-        ${a.status==="concluido" && st.base.barbearia.link_google && c.whatsapp ? (a.avaliacao_pedida || c.avaliacao_pedida_em ? `<span class="act" style="color:var(--muted)">★ Avaliação já pedida${c.avaliacao_pedida_em?" em "+new Date(c.avaliacao_pedida_em).toLocaleDateString("pt-BR",{day:"numeric",month:"short"}):""}</span>`
-          : `<a class="act ok" data-aval="${a.id}" target="_blank" rel="noopener" href="${zapLink(c.whatsapp,`Valeu pela visita, ${primeiro(c.nome)}! Se curtiu o atendimento, deixa sua avaliação no Google? Ajuda muito a ${st.base.barbearia.nome}: ${st.base.barbearia.link_google}`)}">★ Pedir avaliação</a>`) : ""}
+        ${a.sinal_valor && !a.sinal_pago_em && a.status!=="cancelado" ? `<button class="act ok" data-sinal="${a.id}">💰 Sinal recebido</button>` : ""}
+        ${a.status==="concluido" && c.whatsapp ? (a.avaliacao_pedida || c.avaliacao_pedida_em ? `<span class="act" style="color:var(--muted)">★ Avaliação já pedida${c.avaliacao_pedida_em?" em "+new Date(c.avaliacao_pedida_em).toLocaleDateString("pt-BR",{day:"numeric",month:"short"}):""}</span>`
+          : botaoAval(a, "act ok")) : ""}
         ${c.whatsapp?`<a class="act" href="${zapLink(c.whatsapp,`Olá ${c.nome||""}! Aqui é da ${st.base.barbearia.nome}.`)}" target="_blank" rel="noopener">WhatsApp</a>`:""}
       </div></div></div>`;}).join("") : `<div class="empty">Nenhum horário marcado neste dia.</div>`}`;
 }
 
+function pillSinal(a){
+  if(!a.sinal_valor) return "";
+  return a.sinal_pago_em ? `<span class="pill" style="background:#1f2a1c;color:#8fd18f">💰 Sinal ${brl(a.sinal_valor)} pago</span>`
+    : `<span class="pill" style="background:#3a2e12;color:var(--accent)">💰 Sinal ${brl(a.sinal_valor)} pendente</span>`;
+}
+function msgAval(c){ return `Valeu pela visita, ${primeiro(c.nome)}! Se curtiu o atendimento, deixa sua avaliação no Google? Leva 1 minutinho e ajuda muito a ${st.base.barbearia.nome}: ${st.base.barbearia.link_google}`; }
+function botaoAval(a, cls){
+  const c=a.clientes||{};
+  return st.base.barbearia.link_google
+    ? `<a class="${cls}" data-aval="${a.id}" target="_blank" rel="noopener" href="${zapLink(c.whatsapp, msgAval(c))}">★ Pedir avaliação no Google</a>`
+    : `<button class="${cls}" data-avalsem="${a.id}">★ Pedir avaliação no Google</button>`;
+}
+const AJUDA_GOOGLE = `<ol class="passos"><li>Abra o app <b>Google Maps</b> ou pesquise o nome da sua barbearia no Google.</li><li>No seu perfil, toque em <b>Pedir avaliações</b> (ou <b>Receber mais avaliações</b>).</li><li>Toque em <b>Copiar link</b> e cole aqui.</li></ol>`;
+function pedirLinkGoogle(depoisDeSalvar){
+  abrirSheet(`<h2>Link de avaliação do Google</h2>
+    <p class="note" style="margin-bottom:10px">Você só faz isso uma vez. Depois, o pedido de avaliação sai com um toque.</p>
+    ${AJUDA_GOOGLE}
+    <label for="lgx">Cole o link aqui</label><input id="lgx" type="url" inputmode="url" placeholder="https://g.page/r/.../review">`,
+  async el => { const v=val(el,"lgx");
+    if(!/^https:\/\//.test(v)) throw new Error("Cole o link completo, começando com https://");
+    await st.api.salvarBarbearia(st.bid,{link_google:v}); st.base.barbearia.link_google=v;
+    toast("Link salvo!"); if(depoisDeSalvar) setTimeout(depoisDeSalvar,300); });
+}
+function oferecerAval(a){
+  const c=a.clientes||{};
+  if(!c.whatsapp || a.avaliacao_pedida || c.avaliacao_pedida_em) return;
+  const d=document.createElement("div"); d.className="bv";
+  const temLink=!!st.base.barbearia.link_google;
+  d.innerHTML=`<div class="cx"><div class="ic">⭐</div><h2>Pedir avaliação no Google?</h2>
+    <p>${esc(primeiro(c.nome)||"O cliente")} acabou de ser atendido. É o melhor momento para pedir. A mensagem já vai pronta no WhatsApp.</p>
+    <div style="height:12px"></div>
+    ${temLink?`<a class="btn" id="avSim" target="_blank" rel="noopener" style="display:block;text-decoration:none" href="${zapLink(c.whatsapp, msgAval(c))}">Enviar pelo WhatsApp</a>`
+             :`<button class="btn" id="avSim">Configurar e enviar</button>`}
+    <div style="height:8px"></div><button class="btn ghost" id="avNao">Agora não</button></div>`;
+  document.body.appendChild(d);
+  const fechar=()=>d.remove();
+  d.querySelector("#avNao").onclick=fechar; d.onclick=e=>{ if(e.target===d) fechar(); };
+  d.querySelector("#avSim").addEventListener("click",()=>{ fechar();
+    if(temLink) setTimeout(async()=>{ try{ await st.api.pedirAvaliacao(st.bid,a); await recarregar(); }catch(e){} },400);
+    else pedirLinkGoogle(()=>{ render(); toast("Agora toque em ★ Pedir avaliação no Google"); });
+  });
+}
 function pillFid(a){
   const meta = Number(st.base.barbearia.fidelidade_meta||0); if(!meta || !a.cliente_id || a.status==="cancelado" || a.status==="faltou") return "";
   const n = Number(st.fid[a.cliente_id]||0);
@@ -649,6 +696,7 @@ function abrirConfig(){
     if(w.passo===1) el.querySelectorAll("[data-si]").forEach(r=>{ const x=w.serv[+r.dataset.si];
       x.nome=r.querySelector(".wn").value.trim(); x.dur=+r.querySelector(".wd").value; x.preco=r.querySelector(".wp").value.trim(); });
     if(w.passo===2) el.querySelectorAll("[data-bi]").forEach(r=>{ w.barb[+r.dataset.bi].nome=r.querySelector(".wn").value.trim(); });
+    if(w.passo===4){ w.google=(el.querySelector("#wGoo")?.value||"").trim(); }
     if(w.passo===3){ const g=c=>el.querySelector(c)?.value; Object.assign(w.h,{abre:g("#hA"),fecha:g("#hF"),pi:g("#hPi")||w.h.pi,pf:g("#hPf")||w.h.pf,fAbre:g("#hFa")||w.h.fAbre,fFecha:g("#hFf")||w.h.fFecha}); }
   };
   const precoNum = v => { const n=Number(String(v).replace(/\./g,"").replace(",",".")); return isFinite(n)?n:NaN; };
@@ -669,11 +717,13 @@ function abrirConfig(){
       if(w.h.pausa && (!w.h.pi || !w.h.pf || w.h.pf<=w.h.pi)) return "Confira o horário do almoço.";
       if(w.h.fdsDif && (!w.h.fAbre || !w.h.fFecha || w.h.fFecha<=w.h.fAbre)) return "Confira o horário do fim de semana.";
     }
+    if(w.passo===4 && w.google && !/^https:\/\//.test(w.google)) return "Cole o link completo, começando com https://";
     return "";
   };
   const optT = sel => TEMPOS.concat(TEMPOS.includes(sel)?[]:[sel]).sort((a,b)=>a-b).map(m=>`<option value="${m}" ${m===sel?"selected":""}>${m<60?m+" min":(m%60?Math.floor(m/60)+"h"+(m%60):m/60+"h")}</option>`).join("");
   const DN = ["Dom","Seg","Ter","Qua","Qui","Sex","Sáb"];
 
+  w.google = B.barbearia.link_google || "";
   const tela = (erro="") => {
     const P = w.passo;
     let corpo = "";
@@ -707,6 +757,13 @@ function abrirConfig(){
       ${h.fdsDif?`<div class="wg"><label>Abre<input type="time" id="hFa" value="${h.fAbre}"></label><label>Fecha<input type="time" id="hFf" value="${h.fFecha}"></label></div><p class="wmini">No fim de semana, sem pausa para almoço.</p>`:""}`:""}`;
     }
     if(P===4){
+      corpo = `<h2>Avaliações no Google</h2>
+      <p class="wsub">Depois de cada atendimento, o sistema oferece pedir uma avaliação ao cliente, com a mensagem pronta no WhatsApp. Mais avaliações, mais clientes novos te achando no Google.</p>
+      <div class="wcard">${AJUDA_GOOGLE}
+      <label style="color:var(--muted);font-size:13px">Link de avaliação</label><input id="wGoo" type="url" inputmode="url" value="${esc(w.google)}" placeholder="https://g.page/r/.../review"></div>
+      <p class="wmini">Não tem o perfil no Google ainda? Pode pular. Dá para colocar depois em Cadastro → Dados e retorno.</p>`;
+    }
+    if(P===5){
       const link=linkAgenda();
       corpo = `<div style="text-align:center;padding-top:20px"><div style="font-size:54px">🎉</div><h2>Tudo pronto!</h2>
       <p class="wsub">Sua página de agendamento já está com seus serviços, preços e horários.</p></div>
@@ -715,10 +772,10 @@ function abrirConfig(){
       <div style="height:10px"></div><button class="btn ghost" data-wfim>Ir para a agenda</button>`;
     }
     el.innerHTML = `<div class="wbox">
-      ${P<4?`<div class="wtopo"><button class="wvolta" data-wv aria-label="${P===1?"Fechar":"Voltar"}">${P===1?"✕":"‹"}</button>
-        <div class="wbarra">${[1,2,3].map(n=>`<span class="${n<=P?"on":""}"></span>`).join("")}</div><span class="wpasso">${P} de 3</span></div>`:""}
+      ${P<5?`<div class="wtopo"><button class="wvolta" data-wv aria-label="${P===1?"Fechar":"Voltar"}">${P===1?"✕":"‹"}</button>
+        <div class="wbarra">${[1,2,3,4].map(n=>`<span class="${n<=P?"on":""}"></span>`).join("")}</div><span class="wpasso">${P} de 4</span></div>`:""}
       <div class="wcorpo">${corpo}</div>
-      ${P<4?`<div class="wrod">${erro?`<div class="werr">⚠️ ${esc(erro)}</div>`:""}<button class="btn" data-wok>${P===3?"Concluir":"Continuar"}</button></div>`:""}</div>`;
+      ${P<5?`<div class="wrod">${erro?`<div class="werr">⚠️ ${esc(erro)}</div>`:""}<button class="btn" data-wok>${P===4?(w.google?"Concluir":"Pular e concluir"):"Continuar"}</button></div>`:""}</div>`;
     ligar();
     el.querySelector(".wcorpo").scrollTop = 0;
   };
@@ -726,9 +783,9 @@ function abrirConfig(){
     const q=(a,f)=>el.querySelectorAll(a).forEach(x=>x.onclick=e=>{ e.preventDefault(); lerCampos(); f(x); });
     q("[data-wv]", ()=>{ if(w.passo===1) fechar(); else { w.passo--; tela(); } });
     q("[data-wok]", async b=>{ const e=validar(); if(e) return tela(e);
-      if(w.passo<3){ w.passo++; return tela(); }
+      if(w.passo<4){ w.passo++; return tela(); }
       b.disabled=true; b.textContent="Salvando…";
-      try{ await salvarConfig(w); w.passo=4; tela(); }catch(err){ tela(err.message||"Não foi possível salvar. Tente de novo."); } });
+      try{ await salvarConfig(w); w.passo=5; tela(); }catch(err){ tela(err.message||"Não foi possível salvar. Tente de novo."); } });
     q("[data-rs]", x=>{ const i=+x.dataset.rs, sv=w.serv[i]; if(sv.id) w.removS.push(sv.id); w.serv.splice(i,1);
       w.barb.forEach(b=>b.s.delete(sv.k)); tela(); });
     q("[data-sug]", x=>{ const k="n"+Date.now(); w.serv.push({k,nome:x.dataset.sug,dur:+x.dataset.min,preco:""});
@@ -743,6 +800,7 @@ function abrirConfig(){
     q("[data-dia]", x=>{ const d=+x.dataset.dia; w.h.dias.has(d)? w.h.dias.delete(d) : w.h.dias.add(d); tela(); });
     const hp=el.querySelector("#hP"); if(hp) hp.onchange=()=>{ lerCampos(); w.h.pausa=hp.checked; tela(); };
     const hf=el.querySelector("#hFd"); if(hf) hf.onchange=()=>{ lerCampos(); w.h.fdsDif=hf.checked; tela(); };
+    const wg=el.querySelector("#wGoo"); if(wg) wg.oninput=()=>{ w.google=wg.value.trim(); const ok=el.querySelector("[data-wok]"); if(ok) ok.textContent = w.google?"Concluir":"Pular e concluir"; };
     q("[data-wqr]", ()=>{ fechar(); mostrarQr(); });
     q("[data-wfim]", ()=>{ fechar(); });
   };
@@ -762,7 +820,7 @@ async function salvarConfig(w){
   }
   for(const b of w.removB) await api.salvarBarbeiro(bid,{id:b.id,nome:b.nome,whatsapp:b.whatsapp||null,ativo:false},
     st.base.bs.filter(x=>x.barbeiro_id===b.id).map(x=>x.servico_id), st.base.horarios.filter(x=>x.barbeiro_id===b.id).map(({dia_semana,abre,fecha,pausa_inicio,pausa_fim})=>({dia_semana,abre,fecha,pausa_inicio,pausa_fim})));
-  await api.salvarBarbearia(bid,{configurada:true});
+  await api.salvarBarbearia(bid, w.google ? {configurada:true, link_google:w.google} : {configurada:true});
   st.base = await api.base(bid); await recarregar();
 }
 
@@ -1134,7 +1192,20 @@ function formLoja(){
     <label for="lz">WhatsApp</label><input id="lz" type="tel" inputmode="tel" value="${esc(l.whatsapp||"")}">
     <label for="lr">Chamar de volta depois de quantos dias?</label><input id="lr" type="number" inputmode="numeric" min="5" value="${esc(l.intervalo_retorno_dias||20)}">
     <label for="lg">Link de avaliação no Google</label><input id="lg" type="url" value="${esc(l.link_google||"")}" placeholder="https://g.page/r/.../review">
-    <p class="note">No Google Meu Negócio: “Pedir avaliações” → copiar link.</p>
+    <details class="ajuda"><summary>Onde acho esse link?</summary>${AJUDA_GOOGLE}</details>
+    <h3>Sinal na reserva (Pix)</h3>
+    <p class="note" style="margin:-4px 0 8px">O cliente paga uma parte na hora de agendar e manda o comprovante no seu WhatsApp. O dinheiro cai direto na sua conta, sem taxa.</p>
+    <label for="ls">Cobrar sinal?</label>
+    <select id="ls" class="f">${[[0,"Não cobrar"],[30,"30% do valor"],[50,"50% do valor"],[100,"100% (pagamento antecipado)"]].map(([v,t])=>`<option value="${v}" ${Number(l.sinal_pct||0)===v?"selected":""}>${t}</option>`).join("")}</select>
+    <div id="lsPix" ${Number(l.sinal_pct||0)?"":"hidden"}>
+      <label for="lkt">Tipo da chave Pix</label>
+      <select id="lkt" class="f">${[["cel","Celular"],["doc","CPF ou CNPJ"],["email","E-mail"],["aleat","Chave aleatória"]].map(([v,t])=>`<option value="${v}" ${tipoChave(l.pix_chave)===v?"selected":""}>${t}</option>`).join("")}</select>
+      <label for="lk">Chave Pix</label><input id="lk" value="${esc(mostrarChave(l.pix_chave))}" placeholder="Sua chave Pix">
+      <label for="lkn">Nome de quem recebe</label><input id="lkn" maxlength="25" value="${esc(l.pix_nome||l.nome||"")}">
+      <label for="lkc">Cidade</label><input id="lkc" maxlength="15" value="${esc(l.pix_cidade||"")}" placeholder="Ex.: Búzios">
+      <label for="lch">Se o cliente cancelar em cima da hora</label>
+      <select id="lch" class="f">${[[0,"O sinal sempre é devolvido"],[12,"Menos de 12h antes: perde o sinal"],[24,"Menos de 24h antes: perde o sinal"],[48,"Menos de 48h antes: perde o sinal"]].map(([v,t])=>`<option value="${v}" ${Number(l.cancelamento_horas??24)===v?"selected":""}>${t}</option>`).join("")}</select>
+    </div>
     <label for="lf">Fidelidade: corte grátis a cada quantos? (0 desliga)</label><input id="lf" type="number" inputmode="numeric" min="0" value="${esc(l.fidelidade_meta??10)}">
     <label for="lp">Presente de aniversário</label><input id="lp" value="${esc(l.aniversario_presente||"")}" placeholder="Ex.: 10% de desconto no próximo corte">
     ${st.perfil.papel==="super_admin"?`<label for="lm">Mensalidade (só a Liberon vê)</label><input id="lm" type="number" inputmode="decimal" min="0" step="0.01" value="${esc(l.mensalidade??69.90)}">`:""}`,
@@ -1143,11 +1214,28 @@ function formLoja(){
     const f = {nome,endereco:val(el,"le")||null,whatsapp:val(el,"lz").replace(/\D/g,"")||null,intervalo_retorno_dias:parseInt(val(el,"lr"),10)||20,
       link_google:val(el,"lg")||null, fidelidade_meta:Math.max(0,parseInt(val(el,"lf"),10)||0), aniversario_presente:val(el,"lp")||null};
     if(f.link_google && !/^https:\/\//.test(f.link_google)) throw new Error("O link do Google precisa começar com https://");
+    f.sinal_pct = Number(val(el,"ls"))||0;
+    if(f.sinal_pct){
+      f.pix_chave = normalizarChave(val(el,"lkt"), val(el,"lk"));
+      f.pix_nome = val(el,"lkn") || nome; f.pix_cidade = val(el,"lkc");
+      f.cancelamento_horas = Number(val(el,"lch"))||0;
+      if(!f.pix_cidade) throw new Error("Informe a cidade (vai no código Pix).");
+    }
     if(el.querySelector("#lm")) f.mensalidade = Number(val(el,"lm"))||0;
     f.foto_url = await fotoFinal(el, "lfoto", "fachada", l.foto_url);
     await st.api.salvarBarbearia(st.bid, f);
   });
   ligarFoto(elL, "lfoto");
+  const ls=elL.querySelector("#ls"); ls.onchange=()=>{ elL.querySelector("#lsPix").hidden = !Number(ls.value); };
+}
+function tipoChave(k){ k=String(k||""); if(!k) return "cel"; if(k.startsWith("+")) return "cel"; if(k.includes("@")) return "email"; if(/^\d{11}$|^\d{14}$/.test(k)) return "doc"; return "aleat"; }
+function mostrarChave(k){ k=String(k||""); return k.startsWith("+55") ? k.slice(3) : k; }
+function normalizarChave(tipo, v){
+  v=String(v||"").trim(); if(!v) throw new Error("Informe a chave Pix.");
+  if(tipo==="cel"){ let d=v.replace(/\D/g,""); if(d.startsWith("55") && d.length>=12) d=d.slice(2); if(d.length<10||d.length>11) throw new Error("Confira o celular da chave Pix, com DDD."); return "+55"+d; }
+  if(tipo==="doc"){ const d=v.replace(/\D/g,""); if(d.length!==11 && d.length!==14) throw new Error("Confira o CPF ou CNPJ da chave Pix."); return d; }
+  if(tipo==="email"){ if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v)) throw new Error("Confira o e-mail da chave Pix."); return v.toLowerCase(); }
+  if(!/^[0-9a-f-]{32,36}$/i.test(v)) throw new Error("Confira a chave aleatória (ela tem 32 letras e números)."); return v.toLowerCase();
 }
 
 // ---------- Eventos ----------
@@ -1157,7 +1245,12 @@ function bind(){
   $.querySelectorAll("[data-dia]").forEach(b=>b.onclick=async()=>{ st.dia=b.dataset.dia; await recarregar(); });
   $.querySelectorAll("[data-f]").forEach(b=>b.onclick=()=>{ st.filtro=b.dataset.f; render(); });
   $.querySelectorAll("[data-st]").forEach(b=>b.onclick=async()=>{
-    b.disabled=true; try{ await st.api.status(b.dataset.id, b.dataset.st); await recarregar(); }catch(e){ toast("Não foi possível atualizar."); b.disabled=false; } });
+    b.disabled=true; try{ await st.api.status(b.dataset.id, b.dataset.st); await recarregar();
+      if(b.dataset.st==="concluido"){ const a=st.ag.find(x=>x.id===b.dataset.id); if(a) oferecerAval(a); }
+    }catch(e){ toast("Não foi possível atualizar."); b.disabled=false; } });
+  $.querySelectorAll("[data-sinal]").forEach(b=>b.onclick=async()=>{ b.disabled=true;
+    try{ await st.api.sinal(b.dataset.sinal, true); await recarregar(); toast("Sinal marcado como recebido"); }catch(e){ toast("Não foi possível atualizar."); b.disabled=false; } });
+  $.querySelectorAll("[data-avalsem]").forEach(b=>b.onclick=()=>pedirLinkGoogle(()=>{ render(); toast("Agora toque em ★ Pedir avaliação no Google"); }));
   const depois = fn => setTimeout(async()=>{ try{ await fn(); await recarregar(); }catch(e){ toast("Não foi possível registrar."); } },400);
   $.querySelectorAll("[data-lem]").forEach(a=>a.addEventListener("click",()=>{ const ag=st.lembretes.find(x=>x.id===a.dataset.lem); depois(()=>st.api.marcarLembrete(ag.id, st.bid, ag.cliente_id)); }));
   $.querySelectorAll("[data-esp]").forEach(a=>a.addEventListener("click",()=>{ const e=st.espera.find(x=>x.id===a.dataset.esp); depois(()=>st.api.avisarEspera(st.bid, e)); }));

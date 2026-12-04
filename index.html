@@ -66,6 +66,15 @@
   .ticket b{color:var(--text)}
   .loading{color:var(--muted);padding:40px 0;text-align:center}
   footer{color:#6d635a;font-size:12px;text-align:center;padding:28px 0 10px}
+  .sinal{background:#2a2216;border:1px solid #4a3a1c;color:#e9d6ad;border-radius:12px;padding:12px;font-size:14px;margin-top:14px;line-height:1.5}
+  .sinal b{color:var(--accent)}
+  .pix{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px;margin-top:18px;text-align:left}
+  .pix .pv{font-size:30px;font-weight:800;color:var(--accent);text-align:center;margin-bottom:12px}
+  .pix .pp{font-size:15px;margin-bottom:10px}
+  .pix .btn{display:block;width:100%;text-align:center;text-decoration:none}
+  .pix .zap{background:#25d366;color:#08210f}
+  .pix details{margin:10px 0 0;font-size:14px;color:var(--muted)}.pix summary{cursor:pointer}
+  .pix .pr{font-size:13px;color:var(--muted);margin-top:14px}
 </style>
 </head>
 <body>
@@ -101,9 +110,24 @@ async function rpc(fn, body){
   return data;
 }
 
+// ---------- Pix copia e cola (padrão do Banco Central, gerado aqui mesmo, sem custo) ----------
+function semAcento(t){ return String(t||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^A-Za-z0-9 ]/g,"").trim(); }
+function crc16(t){ let c=0xFFFF; for(let i=0;i<t.length;i++){ c^=t.charCodeAt(i)<<8; for(let j=0;j<8;j++) c = (c&0x8000) ? ((c<<1)^0x1021)&0xFFFF : (c<<1)&0xFFFF; } return c.toString(16).toUpperCase().padStart(4,"0"); }
+function pixCopiaECola(chave, valor, nome, cidade){
+  const f=(id,v)=>id+String(v.length).padStart(2,"0")+v;
+  const corpo = f("00","01") + f("26", f("00","br.gov.bcb.pix")+f("01",chave)) + f("52","0000") + f("53","986")
+    + (valor>0? f("54", Number(valor).toFixed(2)) : "") + f("58","BR")
+    + f("59", (semAcento(nome)||"RECEBEDOR").slice(0,25).toUpperCase()) + f("60", (semAcento(cidade)||"BRASIL").slice(0,15).toUpperCase())
+    + f("62", f("05","***")) + "6304";
+  return corpo + crc16(corpo);
+}
+function valorSinal(){ const p=Number(st.info?.sinal_pct||0), v=Number(st.servico?.preco||0); return p>0 && v>0 && st.info.pix_chave ? Math.round(v*p)/100 : 0; }
+function regraCancel(){ const h=Number(st.info?.cancelamento_horas||0); return h ? `Se cancelar com menos de ${h}h de antecedência, o sinal não é devolvido.` : "Se precisar cancelar, o sinal é devolvido."; }
+
 // ---------- Demonstração (sem ?b=) ----------
 const demoData = {
   id:"demo", nome:"Barbearia Exemplo", endereco:"Rua das Pedras, 120 – Búzios", whatsapp:"5522999990000",
+  sinal_pct:50, pix_chave:"+5522999990000", pix_nome:"Barbearia Exemplo", pix_cidade:"Buzios", cancelamento_horas:24,
   servicos:[
     {id:"s1",nome:"Barba",duracao_min:30,preco:30},
     {id:"s2",nome:"Corte",duracao_min:30,preco:40},
@@ -230,6 +254,7 @@ function render(){
       <div class="hint">A barbearia usa esse número para falar com você.</div>
       <label for="nasc">Aniversário <span style="opacity:.7">(opcional, para ganhar um mimo)</span></label>
       <input id="nasc" inputmode="numeric" placeholder="dd/mm" maxlength="5" value="${esc(st.nasc||"")}">
+      ${valorSinal()?`<div class="sinal"><b>💰 Sinal para confirmar: ${fmtBRL(valorSinal())}</b> (${st.info.sinal_pct}% do valor), pago por Pix logo depois de agendar. ${regraCancel()}</div>`:""}
       <div id="erro"></div>
     </section>
 
@@ -332,7 +357,7 @@ function atualizarBarra(){
   else if(st.barbeiro && !st.hora) txt="Escolha o horário";
   else if(st.hora && !(st.nome||"").trim()) txt="Informe seu nome";
   else if(st.hora && !zapOk()) txt="Informe seu WhatsApp";
-  else if(st.hora){ txt="Confirmar agendamento"; ok=true; }
+  else if(st.hora){ txt= valorSinal() ? "Agendar e pagar sinal" : "Confirmar agendamento"; ok=true; }
   $cta.textContent=txt; $cta.disabled=!ok;
   $sum.textContent = st.hora ? `${st.servico.nome} com ${st.barbeiro.nome} · ${fmtDiaLongo(st.hora)} às ${fmtHora(st.hora)}`
                    : st.servico ? `${st.servico.nome} · ${fmtDur(st.servico.duracao_min)}${st.servico.preco!=null?" · "+fmtBRL(st.servico.preco):""}` : "";
@@ -356,6 +381,7 @@ $cta.onclick = async ()=>{
 };
 
 function concluido(){
+  if(valorSinal()) return concluidoSinal();
   $bar.style.display="none";
   $app.innerHTML = `
     <div class="done-box">
@@ -372,6 +398,38 @@ function concluido(){
       ${DEMO?`<p style="margin-top:18px">(Demonstração: nada foi gravado.)</p>`:""}
     </div>
     <footer>Agendamento por Liberon · <a href="/privacidade/" style="color:inherit">Privacidade</a></footer>`;
+  scrollTo({top:0,behavior:"smooth"});
+}
+
+function concluidoSinal(){
+  $bar.style.display="none";
+  const v=valorSinal(), i=st.info, codigo=pixCopiaECola(i.pix_chave, v, i.pix_nome||i.nome, i.pix_cidade);
+  const msg=`Olá! Agendei pelo link: ${st.servico.nome} com ${st.barbeiro.nome}, ${fmtDiaLongo(st.hora)} às ${fmtHora(st.hora)}. Nome: ${st.nome.trim()}. Segue o comprovante do sinal de ${fmtBRL(v)}.`;
+  $app.innerHTML = `
+    <div class="done-box">
+      <div class="check" style="background:var(--accent)">⏳</div>
+      <h2>Falta só o sinal!</h2>
+      <p>Seu horário está reservado. Pague o sinal por Pix e mande o comprovante para a barbearia.</p>
+      <div class="ticket">
+        <b>${esc(st.servico.nome)}</b> com ${esc(st.barbeiro.nome)}<br>
+        ${fmtDiaLongo(st.hora)} às <b>${fmtHora(st.hora)}</b><br>
+        ${esc(i.nome)}${i.endereco?` · ${esc(i.endereco)}`:""}
+      </div>
+      <div class="pix">
+        <div class="pv">${fmtBRL(v)}</div>
+        <div class="pp"><b>1.</b> Copie o código e pague no app do seu banco, em <b>Pix copia e cola</b>.</div>
+        <button class="btn" id="copiarPix">Copiar código Pix</button>
+        <details><summary>Prefere digitar a chave?</summary><p>Chave Pix: <b>${esc(i.pix_chave)}</b><br>Nome: ${esc(i.pix_nome||i.nome)}<br>Valor: ${fmtBRL(v)}</p></details>
+        <div class="pp" style="margin-top:16px"><b>2.</b> Mande o comprovante no WhatsApp da barbearia.</div>
+        ${i.whatsapp?`<a class="btn zap" target="_blank" rel="noopener" href="https://wa.me/${String(i.whatsapp).replace(/\D/g,"")}?text=${encodeURIComponent(msg)}">Enviar comprovante no WhatsApp</a>`:""}
+        <p class="pr">${regraCancel()}</p>
+      </div>
+      ${DEMO?`<p style="margin-top:18px">(Demonstração: nada foi gravado.)</p>`:""}
+    </div>
+    <footer>Agendamento por Liberon · <a href="/privacidade/" style="color:inherit">Privacidade</a></footer>`;
+  document.getElementById("copiarPix").onclick=async e=>{ const b=e.currentTarget;
+    try{ await navigator.clipboard.writeText(codigo); }catch(_){ const t=document.createElement("textarea"); t.value=codigo; document.body.appendChild(t); t.select(); document.execCommand("copy"); t.remove(); }
+    b.textContent="✓ Código copiado! Agora pague no app do banco"; setTimeout(()=>b.textContent="Copiar código Pix",4000); };
   scrollTo({top:0,behavior:"smooth"});
 }
 

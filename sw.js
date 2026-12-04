@@ -1,6 +1,6 @@
 // Liberon Agenda: guarda as telas do painel para abrir rápido e mostrar um aviso quando estiver sem internet.
 // Dados (agenda, clientes) sempre vêm da internet; nada de dado de cliente fica guardado aqui.
-const VERSAO = "agenda-v7e";
+const VERSAO = "agenda-v7f";
 const BASICO = ["/painel/", "/icones/icone-192.png", "/icones/icone-512.png", "/offline.html"];
 
 self.addEventListener("install", (e) => {
