@@ -70,6 +70,7 @@
     <input class="hp" id="site" tabindex="-1" autocomplete="off" aria-hidden="true">
     <button class="btn" id="go">Criar minha conta grátis</button>
     <p style="color:#a59a8f;font-size:13px;text-align:center;margin-top:10px">Ao criar a conta, você concorda com os <a href="/termos/" target="_blank" style="color:inherit">Termos de uso</a> e a <a href="/privacidade/" target="_blank" style="color:inherit">Política de Privacidade</a>.</p>
+    <p style="text-align:center;margin-top:16px"><a href="/painel/" style="color:#d9a441;font-weight:600;text-decoration:none">Já tenho conta · Entrar</a></p>
     <div id="erro"></div>
     <div class="preco"><span>Depois do teste, se quiser continuar</span><b>R$ 69,90/mês</b></div>
     <p class="fine">Sem fidelidade. Pague por Pix, boleto ou cartão só se gostar.</p>
@@ -111,9 +112,11 @@ $("f").onsubmit = async e => {
       throw new Error(j.erro || "Não foi possível criar a conta.");
     }
     try{ localStorage.removeItem("liberon_vendedor"); }catch(e){}
-    // entra direto no painel
+    // entra direto no painel, que mostra o aviso dos 15 dias grátis
+    try{ localStorage.setItem("liberon_bemvindo", j.teste_ate); }catch(e){}
     if(window.supabase){ const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
-      await sb.auth.signInWithPassword({email:dados.email.toLowerCase(), password:dados.senha}); }
+      const {error:eLog} = await sb.auth.signInWithPassword({email:dados.email.toLowerCase(), password:dados.senha});
+      if(!eLog){ location.replace("/painel/"); return; } }
     const fim = new Date(j.teste_ate+"T12:00:00").toLocaleDateString("pt-BR",{day:"numeric",month:"long"});
     $("app").innerHTML = `<div class="ok"><div class="c">✓</div><h1 style="font-size:30px">Conta criada!</h1>
       <p class="lead">Seu teste grátis vai até <b style="color:var(--text)">${fim}</b>.<br>Já deixamos 3 serviços e o horário de seg a sáb cadastrados. Ajuste no painel em Cadastro.</p>

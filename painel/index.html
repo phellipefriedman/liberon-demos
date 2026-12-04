@@ -27,6 +27,22 @@
   .top h1{flex:1}.top select{background:var(--card);color:var(--text);border:1px solid var(--line);border-radius:10px;padding:9px;font-size:15px;width:100%;order:3}
   .rodape{text-align:center;color:var(--muted);font-size:13px;padding:22px 0 8px}.rodape a{color:var(--muted);margin:0 6px}
   .instalar{color:var(--accent)!important;font-weight:700}
+  .entrada{min-height:100vh;min-height:100dvh;display:flex;flex-direction:column}
+  .criarconta{display:block;text-align:center;text-decoration:none;margin-top:12px;background:transparent!important;color:var(--accent)!important;border:1.5px solid var(--accent)!important}
+  .entrada #demo{margin-top:auto;padding:18px 8px calc(8px + env(safe-area-inset-bottom));width:100%}
+  .bv{position:fixed;inset:0;z-index:50;background:rgba(0,0,0,.65);display:grid;place-items:center;padding:20px;animation:bvIn .2s ease}
+  .bv .cx{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:26px 22px 20px;max-width:360px;width:100%;text-align:center}
+  .bv .ic{font-size:40px}.bv h2{font-size:22px;margin:8px 0 6px}.bv p{color:var(--muted);margin-bottom:6px}
+  .bv b{color:var(--accent)}
+  @keyframes bvIn{from{opacity:0}to{opacity:1}}
+  .qrtopo{display:inline-flex;align-items:center;gap:5px;background:var(--card);border:1px solid var(--line);color:var(--accent);border-radius:10px;padding:7px 10px;font-weight:700;font-size:14px}
+  .qrcheio{position:fixed;inset:0;z-index:60;background:#fff;color:#14110f;display:grid;place-items:center;padding:calc(20px + env(safe-area-inset-top)) 20px calc(20px + env(safe-area-inset-bottom));overflow:auto}
+  .qrcheio .fechar{position:fixed;top:calc(12px + env(safe-area-inset-top));right:14px;background:#f1ece6;border:0;border-radius:50%;width:44px;height:44px;font-size:20px;color:#14110f}
+  .qrc{text-align:center;width:100%;max-width:440px}
+  .qfoto{width:72px;height:72px;border-radius:50%;background:#eee center/cover;margin:0 auto 10px;border:3px solid #d9a441}
+  .qrc h2{font-size:26px;line-height:1.1}.qrc .q1{color:#9a6b12;font-weight:800;font-size:18px;margin:6px 0 14px}
+  .qimg{width:min(82vw,52vh,420px);margin:0 auto}.qimg svg{width:100%;height:auto;display:block}
+  .qrc .q2{font-weight:800;font-size:19px;margin-top:14px}.qrc .q3{color:#6b625a;font-size:15px;margin-top:4px}
   .linkbtn{background:none;border:0;color:var(--muted);font-size:14px;padding:8px}
   .faixa{position:sticky;top:0;z-index:7;background:var(--accent);color:var(--ink);text-align:center;font-weight:800;letter-spacing:.2em;font-size:12px;padding:calc(4px + env(safe-area-inset-top)) 0 4px}
   .faixa + header.top{top:24px}
@@ -316,13 +332,14 @@ const servico = id => st.base.servicos.find(s=>s.id===id) || {nome:"—",preco:0
 const barbeiro = id => st.base.barbeiros.find(b=>b.id===id) || {nome:"—"};
 
 function telaLogin(erro=""){
-  $.innerHTML = `<div class="login">
-    <h1>Painel da barbearia</h1><p>Entre com o e-mail e a senha que a Liberon cadastrou para você.</p>
+  $.innerHTML = `<div class="login entrada">
+    <h1>Painel da barbearia</h1><p>Entre com o e-mail e a senha da sua conta.</p>
     <form id="f"><label for="em">E-mail</label><input id="em" type="email" autocomplete="email" required>
     <label for="pw">Senha</label><input id="pw" type="password" autocomplete="current-password" required>
     <div style="height:16px"></div><button class="btn" id="entrar">Entrar</button></form>
     ${erro?`<div class="err">${esc(erro)}</div>`:""}
-    <div style="height:12px"></div><button class="btn ghost" id="demo">Ver demonstração</button>
+    <a class="btn criarconta" href="/cadastro/">Criar conta grátis</a>
+    <button class="linkbtn" id="demo">Ver demonstração</button>
   </div>`;
   document.getElementById("demo").onclick = () => iniciar(apiDemo());
   document.getElementById("f").onsubmit = async e => {
@@ -343,7 +360,20 @@ async function iniciar(api){
     st.perfil = await api.perfil();
     if(!st.perfil.barbearias.length) throw new Error("Nenhuma barbearia cadastrada ainda.");
     await trocarBarbearia(st.perfil.barbearias[0].id);
+    boasVindas();
   }catch(e){ telaLogin(e.message); }
+}
+function boasVindas(){
+  let ate=null; try{ ate=localStorage.getItem("liberon_bemvindo"); localStorage.removeItem("liberon_bemvindo"); }catch(e){}
+  if(!ate || st.api.demo) return;
+  const fim=new Date(ate+"T12:00:00").toLocaleDateString("pt-BR",{day:"numeric",month:"long"});
+  const d=document.createElement("div"); d.className="bv";
+  d.innerHTML=`<div class="cx"><div class="ic">🎉</div><h2>Conta criada!</h2>
+    <p>Sua conta é <b>gratuita por 15 dias</b>, até <b>${esc(fim)}</b>. Sem cartão.</p>
+    <p style="font-size:14px">Já deixamos 3 serviços e o horário de segunda a sábado prontos. Ajuste do seu jeito na aba Cadastro.</p>
+    <div style="height:12px"></div><button class="btn" id="bvOk">Começar</button></div>`;
+  document.body.appendChild(d);
+  const fechar=()=>d.remove(); document.getElementById("bvOk").onclick=fechar; d.onclick=e=>{ if(e.target===d) fechar(); };
 }
 async function trocarBarbearia(bid){
   if(st.api.demo && bid!=="demo"){ toast("Na demonstração só a Barbearia Exemplo tem dados."); bid="demo"; }
@@ -391,6 +421,7 @@ function render(){
   ${st.api.demo?`<div class="faixa">DEMONSTRAÇÃO</div>`:""}
   <header class="top"><div class="wrap">
     <h1>${esc(st.base.barbearia.nome)}<small>${admin?"Super administrador · Liberon":"Painel do dono"}</small></h1>
+    <button class="qrtopo" id="qrTopo" aria-label="Mostrar QR Code de agendamento"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 14h3v3h-3zM20 14v.01M14 20h.01M17 20h4v-3"/></svg>QR</button>
     ${podeInstalar()?`<button class="linkbtn instalar" id="instalarApp">📲 Instalar app</button>`:""}
     <button class="linkbtn" id="sair">Sair</button>
     ${admin && p.barbearias.length>1 ? `<select id="selB" aria-label="Barbearia">${p.barbearias.map(b=>`<option value="${esc(b.id)}" ${b.id===st.bid?"selected":""}>${esc(b.nome)}</option>`).join("")}</select>` : ""}
@@ -546,15 +577,60 @@ function vCadastro(){
   <div class="grid2"><button class="btn ghost" data-vendas>Sites e programas</button><button class="btn ghost" data-extrato>Extrato de comissões</button></div>`:""}`;
 }
 
+const linkAgenda = () => `${PAGINA_AGENDAMENTO}${st.api.demo?"":"?b="+st.bid}`;
+
+let travaTela=null;
+async function mostrarQr(){
+  const link=linkAgenda(), b=st.base.barbearia;
+  const d=document.createElement("div"); d.className="qrcheio";
+  d.innerHTML=`<button class="fechar" aria-label="Fechar">✕</button>
+    <div class="qrc">
+      ${b.foto_url?`<div class="qfoto" style="background-image:url('${esc(b.foto_url)}')"></div>`:""}
+      <h2>${esc(b.nome)}</h2>
+      <p class="q1">Agende seu próximo horário</p>
+      <div class="qimg">${qrSvg(link)}</div>
+      <p class="q2">📷 Aponte a câmera do celular</p>
+      <p class="q3">Escolha o serviço, o barbeiro e o horário. Leva 30 segundos.</p>
+    </div>`;
+  document.body.appendChild(d);
+  try{ if(navigator.wakeLock) travaTela = await navigator.wakeLock.request("screen"); }catch(e){}
+  const fechar=()=>{ d.remove(); try{ travaTela && travaTela.release(); }catch(e){} travaTela=null; };
+  d.querySelector(".fechar").onclick=fechar;
+  history.pushState({qr:1},""); window.addEventListener("popstate",fechar,{once:true});
+}
+function imprimirPlaca(){
+  const b=st.base.barbearia, link=linkAgenda();
+  const w=window.open("","_blank"); if(!w){ toast("Use o botão Baixar QR Code"); return; }
+  w.document.write(`<!DOCTYPE html><html lang="pt-BR"><head><meta charset="utf-8"><title>Placa de agendamento</title>
+  <style>@page{size:A5 portrait;margin:0}*{box-sizing:border-box;margin:0}
+  body{font-family:-apple-system,Segoe UI,Roboto,Arial,sans-serif;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  .p{width:148mm;height:210mm;margin:0 auto;background:#14110f;color:#f3ede6;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:12mm}
+  .f{width:26mm;height:26mm;border-radius:50%;background:#262019 center/cover;border:1mm solid #d9a441;margin-bottom:5mm}
+  h1{font-size:12mm;line-height:1.05;margin-bottom:3mm}
+  .t{color:#d9a441;font-weight:800;font-size:8mm;margin-bottom:7mm}
+  .q{background:#fff;padding:5mm;border-radius:5mm;width:88mm;height:88mm}.q svg{width:100%;height:100%;display:block}
+  .c{font-size:6mm;font-weight:700;margin-top:7mm}.s{color:#a59a8f;font-size:4.2mm;margin-top:2mm}
+  .r{color:#6d635a;font-size:3.2mm;margin-top:9mm}</style></head><body><div class="p">
+  ${b.foto_url?`<div class="f" style="background-image:url('${b.foto_url}')"></div>`:""}
+  <h1>${esc(b.nome)}</h1><div class="t">Agende seu horário aqui</div>
+  <div class="q">${qrSvg(link)}</div>
+  <div class="c">📷 Aponte a câmera do celular</div>
+  <div class="s">Escolha o serviço, o barbeiro e o horário em 30 segundos</div>
+  <div class="r">Agendamento por Liberon</div></div>
+  <script>window.onload=()=>setTimeout(()=>window.print(),300)<\/script></body></html>`);
+  w.document.close();
+}
 function vLink(){
-  const link = `${PAGINA_AGENDAMENTO}${st.api.demo?"":"?b="+st.bid}`;
+  const link = linkAgenda();
   return `<h2>Seu link de agendamento</h2>
   <p class="note" style="margin:-4px 0 14px">Coloque na bio do Instagram, na resposta automática do WhatsApp Business e no Google Meu Negócio.</p>
   <div class="linkbox">${esc(link)}</div>
   <div class="grid2"><button class="btn" id="copiar">Copiar link</button><a class="btn ghost" style="text-align:center;text-decoration:none" href="${esc(link)}" target="_blank" rel="noopener">Abrir</a></div>
-  <h3>QR Code para o balcão ou o espelho</h3>
-  <div class="qr" id="qrLoja">${qrSvg(link)}</div>
-  <div class="grid2"><a class="btn ghost" style="text-align:center;text-decoration:none" download="qr-agendamento.png" href="${qrPng(link)}">Baixar QR Code</a><button class="btn ghost" id="imprimirQr">Imprimir</button></div>
+  <h3>QR Code: o cliente agenda na hora</h3>
+  <p class="note" style="margin:-4px 0 12px">Cliente na cadeira? Toque em <b>Mostrar na tela</b>, vire o celular para ele e pronto: ele aponta a câmera e agenda. O botão <b>QR</b> no topo do painel faz o mesmo, de qualquer aba.</p>
+  <button class="btn" data-qrtela>Mostrar na tela</button>
+  <div class="qr" id="qrLoja" style="margin-top:14px">${qrSvg(link)}</div>
+  <div class="grid2"><a class="btn ghost" style="text-align:center;text-decoration:none" download="qr-agendamento.png" href="${qrPng(link)}">Baixar QR Code</a><button class="btn ghost" id="imprimirQr">Imprimir placa</button></div>
   <h3>Mensagem pronta para a resposta automática</h3>
   <div class="linkbox" style="word-break:normal">Olá! Para agendar seu horário na ${esc(st.base.barbearia.nome)}, é só escolher aqui: ${esc(link)}</div>`;
 }
@@ -921,8 +997,9 @@ function bind(){
   $.querySelectorAll("[data-assinar]").forEach(b=>b.onclick=formAssinar);
   $.querySelectorAll("[data-pagar]").forEach(b=>b.onclick=irPagar);
   $.querySelectorAll("[data-vend]").forEach(r=>r.onclick=()=>verVendedor(r.dataset.vend));
-  const iq=document.getElementById("imprimirQr"); if(iq) iq.onclick=()=>{ const w=window.open("","_blank"); if(!w){ toast("Use o botão Baixar"); return; }
-    w.document.write(`<html><body style="text-align:center;font-family:sans-serif;padding:40px"><h1>${esc(st.base.barbearia.nome)}</h1><p style="font-size:22px">Agende seu horário pelo celular</p><div style="width:360px;margin:20px auto">${document.getElementById("qrLoja").innerHTML}</div><p>Aponte a câmera do celular</p></body></html>`); w.document.close(); w.print(); };
+  const iq=document.getElementById("imprimirQr"); if(iq) iq.onclick=imprimirPlaca;
+  const qt=document.getElementById("qrTopo"); if(qt) qt.onclick=mostrarQr;
+  $.querySelectorAll("[data-qrtela]").forEach(x=>x.onclick=mostrarQr);
   const ac=$.querySelector("[data-acesso]"); if(ac){ ac.onclick=formAcesso;
     st.api.donos(st.bid).then(d=>{ const x=document.getElementById("listaDonos"); if(x) x.textContent = d.length ? d.map(v=>v.email).join(", ") : "Sem login de dono ainda"; }).catch(()=>{}); }
   const sel=document.getElementById("selB"); if(sel) sel.onchange=()=>trocarBarbearia(sel.value);
