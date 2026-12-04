@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#14110f">
+<title>Baixar o app · Liberon Agenda</title>
+<meta name="description" content="Instale o app Liberon Agenda no celular: agenda da barbearia, avisos aos clientes e resultados do mês.">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="32x32" href="/icones/favicon-32.png">
+<link rel="apple-touch-icon" href="/icones/apple-touch-icon.png">
+<style>
+  :root{--bg:#14110f;--card:#1e1a17;--line:#332c27;--text:#f3ede6;--muted:#a59a8f;--accent:#d9a441;--ink:#1a1408}
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{background:var(--bg);color:var(--text);font:16px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;-webkit-font-smoothing:antialiased;padding:calc(28px + env(safe-area-inset-top)) 18px calc(90px + env(safe-area-inset-bottom))}
+  .w{max-width:520px;margin:0 auto}
+  .topo{text-align:center}
+  .topo img{width:96px;height:96px;border-radius:22px;box-shadow:0 14px 34px rgba(0,0,0,.45)}
+  h1{font-size:28px;line-height:1.15;margin:18px 0 8px}
+  .lead{color:var(--muted)}
+  .btn{display:block;width:100%;background:var(--accent);color:var(--ink);border:0;border-radius:14px;padding:16px;font-family:inherit;font-weight:800;font-size:17px;line-height:1.2;text-align:center;text-decoration:none;cursor:pointer;margin-top:22px}
+  .btn.ghost{background:transparent;color:var(--text);border:1px solid var(--line);font-weight:600}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px;margin-top:20px}
+  .card h2{font-size:17px;margin-bottom:10px}
+  ol{padding-left:22px}ol li{margin:8px 0}
+  .ok{color:#5cb87a;font-weight:700;text-align:center;margin-top:22px}
+  .vant{display:grid;gap:10px;margin-top:22px}
+  .vant div{display:flex;gap:12px;align-items:flex-start;color:var(--muted);font-size:15px}
+  .vant b{color:var(--text)}
+  .vant span{font-size:20px;line-height:1.2}
+  #qr{display:grid;place-items:center;margin-top:12px}
+  #qr svg,#qr img{width:180px;height:180px;background:#fff;padding:10px;border-radius:12px}
+  .rodape{text-align:center;color:var(--muted);font-size:13px;margin-top:34px}
+  .rodape a{color:var(--muted);margin:0 6px}
+  [hidden]{display:none!important}
+</style>
+</head>
+<body>
+<div class="w">
+  <div class="topo">
+    <img src="/icones/icone-192.png" alt="Ícone do Liberon Agenda">
+    <h1>Liberon Agenda no seu celular</h1>
+    <p class="lead">O painel da barbearia vira um app na tela inicial: abre direto, em tela cheia, sem procurar link.</p>
+  </div>
+
+  <div id="jaInstalado" hidden>
+    <p class="ok">✓ O app já está instalado neste celular.</p>
+    <a class="btn" href="/painel/">Abrir o painel</a>
+  </div>
+
+  <div id="android" hidden>
+    <button class="btn" id="instalar">📲 Instalar o app</button>
+    <div class="card" id="androidManual" hidden>
+      <h2>Se o botão não abrir nada</h2>
+      <ol>
+        <li>Abra esta página no <b>Chrome</b>.</li>
+        <li>Toque nos <b>três pontinhos ⋮</b>, no canto de cima.</li>
+        <li>Toque em <b>Instalar app</b> (ou <b>Adicionar à tela inicial</b>).</li>
+      </ol>
+    </div>
+  </div>
+
+  <div id="iphone" hidden>
+    <div class="card">
+      <h2>No iPhone, são 3 toques</h2>
+      <ol>
+        <li>Abra esta página no <b>Safari</b>.</li>
+        <li>Toque no botão <b>Compartilhar</b> (o quadrado com a seta para cima ⬆️), embaixo da tela.</li>
+        <li>Role e toque em <b>Adicionar à Tela de Início</b>, depois em <b>Adicionar</b>.</li>
+      </ol>
+    </div>
+  </div>
+
+  <div id="computador" hidden>
+    <div class="card" style="text-align:center">
+      <h2>Aponte a câmera do celular</h2>
+      <p class="lead" style="font-size:15px">O app é feito para o celular. Leia o código e siga o passo a passo que aparecer.</p>
+      <div id="qr"></div>
+    </div>
+    <button class="btn ghost" id="instalarPc" hidden>Instalar também neste computador</button>
+  </div>
+
+  <div class="vant">
+    <div><span>📅</span><p><b>Agenda do dia na hora.</b> Confirme, remarque e bloqueie horários.</p></div>
+    <div><span>💬</span><p><b>Avisos pelo seu WhatsApp.</b> Lembrete de véspera e convite de volta com um toque.</p></div>
+    <div><span>📈</span><p><b>Resultado do mês.</b> Quanto dinheiro o sistema trouxe de volta.</p></div>
+    <div><span>🔄</span><p><b>Sempre atualizado.</b> Não precisa baixar versão nova: melhorias chegam sozinhas.</p></div>
+  </div>
+
+  <a class="btn ghost" href="/cadastro/">Ainda não tem conta? Teste grátis por 15 dias</a>
+
+  <p class="rodape"><a href="/privacidade/">Privacidade</a>·<a href="/termos/">Termos de uso</a>·<a href="/excluir-conta/">Excluir conta</a></p>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
+<script>
+  const ua = navigator.userAgent;
+  const ios = /iphone|ipad|ipod/i.test(ua) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+  const android = /android/i.test(ua);
+  const app = matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
+  const mostrar = (id) => document.getElementById(id).hidden = false;
+  let pedido = null;
+
+  if (app) mostrar("jaInstalado");
+  else if (ios) mostrar("iphone");
+  else if (android) mostrar("android");
+  else {
+    mostrar("computador");
+    try { const q = qrcode(0, "M"); q.addData(location.origin + "/app/"); q.make();
+      document.getElementById("qr").innerHTML = q.createSvgTag({ cellSize: 6, margin: 0 }); } catch (e) {}
+  }
+
+  window.addEventListener("beforeinstallprompt", (e) => {
+    e.preventDefault(); pedido = e;
+    const pc = document.getElementById("instalarPc"); if (!android && !ios && !app) pc.hidden = false;
+  });
+  window.addEventListener("appinstalled", () => {
+    ["android", "computador", "iphone"].forEach((id) => document.getElementById(id).hidden = true);
+    mostrar("jaInstalado");
+  });
+  async function instalar() {
+    if (!pedido) { mostrar("androidManual"); return; }
+    pedido.prompt(); await pedido.userChoice; pedido = null;
+  }
+  document.getElementById("instalar").onclick = instalar;
+  document.getElementById("instalarPc").onclick = instalar;
+  if ("serviceWorker" in navigator) navigator.serviceWorker.register("/sw.js").catch(() => {});
+</script>
+</body>
+</html>

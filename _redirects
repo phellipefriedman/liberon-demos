@@ -1,2 +1,7 @@
-/painel  /painel/index.html  200
-/cadastro  /cadastro/index.html  200
+/painel        /painel/index.html        200
+/cadastro      /cadastro/index.html      200
+/app           /app/index.html           200
+/baixar        /app/                     301
+/privacidade   /privacidade/index.html   200
+/termos        /termos/index.html        200
+/excluir-conta /excluir-conta/index.html 200

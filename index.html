@@ -233,7 +233,7 @@ function render(){
       <div id="erro"></div>
     </section>
 
-    <footer>Agendamento por Liberon</footer>
+    <footer>Agendamento por Liberon · <a href="/privacidade/" style="color:inherit">Privacidade</a></footer>
   `;
   bind();
   atualizarBarra();
@@ -371,7 +371,7 @@ function concluido(){
         href="https://wa.me/${String(st.info.whatsapp).replace(/\D/g,"")}?text=${encodeURIComponent(`Olá! Acabei de agendar pelo link: ${st.servico.nome} com ${st.barbeiro.nome}, ${fmtDiaLongo(st.hora)} às ${fmtHora(st.hora)}. Nome: ${st.nome.trim()}.`)}">Avisar pelo WhatsApp</a>`:""}
       ${DEMO?`<p style="margin-top:18px">(Demonstração: nada foi gravado.)</p>`:""}
     </div>
-    <footer>Agendamento por Liberon</footer>`;
+    <footer>Agendamento por Liberon · <a href="/privacidade/" style="color:inherit">Privacidade</a></footer>`;
   scrollTo({top:0,behavior:"smooth"});
 }
 
