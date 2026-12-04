@@ -43,6 +43,34 @@
   .qrc h2{font-size:26px;line-height:1.1}.qrc .q1{color:#9a6b12;font-weight:800;font-size:18px;margin:6px 0 14px}
   .qimg{width:min(82vw,52vh,420px);margin:0 auto}.qimg svg{width:100%;height:auto;display:block}
   .qrc .q2{font-weight:800;font-size:19px;margin-top:14px}.qrc .q3{color:#6b625a;font-size:15px;margin-top:4px}
+  .cfgaviso{display:flex;gap:12px;align-items:center;justify-content:space-between;background:#1f2a1c;border:1px solid #35502d;color:#cfe8c4;border-radius:12px;padding:12px;margin:12px 0 0;font-size:14px}
+  .cfgaviso .btn{width:auto;flex:none;padding:10px 14px;font-size:14px}
+  .wiz{position:fixed;inset:0;z-index:55;background:var(--bg);display:flex;justify-content:center}
+  .wbox{width:100%;max-width:560px;display:flex;flex-direction:column;height:100%}
+  .wtopo{display:flex;align-items:center;gap:12px;padding:calc(12px + env(safe-area-inset-top)) 16px 10px}
+  .wvolta{background:var(--card);border:1px solid var(--line);border-radius:50%;width:40px;height:40px;font-size:20px;flex:none}
+  .wbarra{flex:1;display:flex;gap:6px}.wbarra span{flex:1;height:6px;border-radius:9px;background:var(--line)}.wbarra span.on{background:var(--accent)}
+  .wpasso{color:var(--muted);font-size:13px;flex:none}
+  .wcorpo{flex:1;overflow:auto;padding:8px 16px 20px}
+  .wcorpo h2{font-size:24px;line-height:1.15;margin:6px 0 6px}
+  .wsub{color:var(--muted);margin-bottom:16px}
+  .wcard{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px;margin-bottom:10px}
+  .wl{display:flex;gap:8px}.wl .wn{flex:1;font-weight:700}
+  .wx{background:none;border:0;color:var(--muted);font-size:18px;width:40px;flex:none}
+  .wg{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}
+  .wg label{display:flex;flex-direction:column;gap:4px;color:var(--muted);font-size:13px;margin:0}
+  .wr{display:flex;align-items:center;gap:6px;background:var(--card2);border:1px solid var(--line);border-radius:10px;padding:0 0 0 10px}
+  .wr span{color:var(--muted)}.wr input{border:0!important;background:transparent!important;margin:0!important}
+  .wchips,.wdias{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+  .chip{background:var(--card2);border:1px solid var(--line);color:var(--text);border-radius:99px;padding:9px 13px;font-size:14px}
+  .chip.on{background:#3a2e17;border-color:var(--accent);color:var(--accent);font-weight:700}
+  .wdias .chip{min-width:56px;text-align:center}
+  .wmini{color:var(--muted);font-size:13px;margin-top:14px}
+  .wtg{display:flex!important;align-items:center;gap:10px;margin:16px 0 0!important;color:var(--text)!important;font-size:15px}
+  .wtg input{width:22px;height:22px;margin:0}
+  .wd{width:100%;appearance:none;-webkit-appearance:none;background:var(--card2) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%23a59a8f' stroke-width='2' fill='none'/%3E%3C/svg%3E") no-repeat right 12px center;color:var(--text);border:1px solid var(--line);border-radius:10px;padding:12px 30px 12px 12px;font:inherit;font-size:16px}
+  .werr{background:#3a1d18;border:1px solid #6b2e25;color:#f3b4a8;border-radius:10px;padding:10px 12px;font-size:14px;margin-bottom:10px}
+  .wrod{padding:12px 16px calc(12px + env(safe-area-inset-bottom));border-top:1px solid var(--line);background:var(--bg)}
   .linkbtn{background:none;border:0;color:var(--muted);font-size:14px;padding:8px}
   .faixa{position:sticky;top:0;z-index:7;background:var(--accent);color:var(--ink);text-align:center;font-weight:800;letter-spacing:.2em;font-size:12px;padding:calc(4px + env(safe-area-inset-top)) 0 4px}
   .faixa + header.top{top:24px}
@@ -183,11 +211,12 @@ function apiDemo(){
     async resultados(_, mes){ const atual = mes===hojeISO().slice(0,7)+"-01";
       return atual ? {atendimentos:96,faturamento:4870,faltas:3,agendados_pelo_link:104,retorno_n:11,retorno_valor:545,encaixe_n:4,encaixe_valor:190,aniversario_n:2,aniversario_valor:105,lembretes:88,avaliacoes_pedidas:41,clientes_novos:17,mensalidade:69.90}
                    : {atendimentos:131,faturamento:6420,faltas:5,agendados_pelo_link:142,retorno_n:14,retorno_valor:680,encaixe_n:6,encaixe_valor:285,aniversario_n:3,aniversario_valor:160,lembretes:120,avaliacoes_pedidas:58,clientes_novos:22,mensalidade:69.90}; },
-    async salvarServico(_, s){ if(s.id){ Object.assign(D.servicos.find(x=>x.id===s.id), s); } else D.servicos.push({...s,id:uid()}); },
+    async salvarServico(_, s){ if(s.id){ Object.assign(D.servicos.find(x=>x.id===s.id), s); return s.id; } const id=uid(); D.servicos.push({...s,id}); return id; },
     async salvarBarbeiro(_, b, servs, hrs){
       let id=b.id; if(id) Object.assign(D.barbeiros.find(x=>x.id===id), b); else { id=uid(); D.barbeiros.push({...b,id}); }
       D.bs = D.bs.filter(x=>x.barbeiro_id!==id).concat(servs.map(s=>({barbeiro_id:id,servico_id:s})));
       D.horarios = D.horarios.filter(x=>x.barbeiro_id!==id).concat(hrs.map(h=>({...h,barbeiro_id:id,id:uid()})));
+      return id;
     },
     async salvarBarbearia(_, f){ Object.assign(D.barbearia, f); },
     async uploadFoto(_, arquivo){ return URL.createObjectURL(await reduzirFoto(arquivo)); },
@@ -260,7 +289,8 @@ function apiReal(sb){
     async resultados(bid, mes){ return ok(await t.rpc("resultados_mes",{p_barbearia:bid, p_mes:mes})); },
     async salvarServico(bid, s){
       const row = {nome:s.nome, duracao_min:s.duracao_min, preco:s.preco, ativo:s.ativo, barbearia_id:bid};
-      ok(s.id ? await t.from("servicos").update(row).eq("id",s.id) : await t.from("servicos").insert(row));
+      if(s.id){ ok(await t.from("servicos").update(row).eq("id",s.id)); return s.id; }
+      return ok(await t.from("servicos").insert(row).select("id").single()).id;
     },
     async salvarBarbeiro(bid, b, servs, hrs){
       const row = {nome:b.nome, whatsapp:b.whatsapp||null, ativo:b.ativo, barbearia_id:bid};
@@ -271,6 +301,7 @@ function apiReal(sb){
       if(servs.length) ok(await t.from("barbeiro_servicos").insert(servs.map(s=>({barbeiro_id:id,servico_id:s}))));
       ok(await t.from("horarios_funcionamento").delete().eq("barbeiro_id",id));
       if(hrs.length) ok(await t.from("horarios_funcionamento").insert(hrs.map(h=>({...h,barbeiro_id:id}))));
+      return id;
     },
     async salvarBarbearia(bid, f){ ok(await t.from("barbearias").update(f).eq("id",bid)); },
     async uploadFoto(bid, arquivo, nome){ const blob = await reduzirFoto(arquivo);
@@ -370,10 +401,11 @@ function boasVindas(){
   const d=document.createElement("div"); d.className="bv";
   d.innerHTML=`<div class="cx"><div class="ic">🎉</div><h2>Conta criada!</h2>
     <p>Sua conta é <b>gratuita por 15 dias</b>, até <b>${esc(fim)}</b>. Sem cartão.</p>
-    <p style="font-size:14px">Já deixamos 3 serviços e o horário de segunda a sábado prontos. Ajuste do seu jeito na aba Cadastro.</p>
-    <div style="height:12px"></div><button class="btn" id="bvOk">Começar</button></div>`;
+    <p style="font-size:14px">Agora são 3 passos rápidos: seus serviços e preços, quem atende e os horários.</p>
+    <div style="height:12px"></div><button class="btn" id="bvOk">Configurar minha barbearia</button></div>`;
   document.body.appendChild(d);
-  const fechar=()=>d.remove(); document.getElementById("bvOk").onclick=fechar; d.onclick=e=>{ if(e.target===d) fechar(); };
+  const fechar=()=>{ d.remove(); if(precisaConfigurar()) abrirConfig(); };
+  document.getElementById("bvOk").onclick=fechar; d.onclick=e=>{ if(e.target===d) fechar(); };
 }
 async function trocarBarbearia(bid){
   if(st.api.demo && bid!=="demo"){ toast("Na demonstração só a Barbearia Exemplo tem dados."); bid="demo"; }
@@ -428,6 +460,7 @@ function render(){
   </div></header>
   <div class="wrap">
     ${st.api.demo?`<div class="demo">Dados de exemplo: nada do que você fizer aqui é gravado.</div>`:""}
+    ${precisaConfigurar()?`<div class="cfgaviso"><div><b>Falta pouco!</b> Confira seus serviços, preços e horários antes de divulgar sua página.</div><button class="btn sm" data-config>Configurar agora</button></div>`:""}
     ${bannerAssinatura()}
     ${({agenda:vAgenda, retorno:vRetorno, resultados:vResultados, cadastro:vCadastro, link:vLink})[st.aba]()}
     ${st.aba==="cadastro"?`<p class="rodape"><a href="/privacidade/" target="_blank">Privacidade</a>·<a href="/termos/" target="_blank">Termos de uso</a>·<a href="/excluir-conta/" target="_blank">Excluir conta</a></p>`:""}
@@ -556,7 +589,8 @@ function vResultados(){
 function vCadastro(){
   const contaServ = b => { const l=st.base.bs.filter(x=>x.barbeiro_id===b.id).length; return l? `${l} serviço${l>1?"s":""}` : "todos os serviços"; };
   const dias = b => st.base.horarios.filter(h=>h.barbeiro_id===b.id).map(h=>DIAS[h.dia_semana]).join(", ") || "sem horários";
-  return `<h3>Serviços</h3>
+  return `<button class="btn ghost" data-config style="margin-top:14px">✨ Configuração guiada (serviços, barbeiros e horários)</button>
+  <h3>Serviços</h3>
   ${st.base.servicos.map(s=>`<div class="row" data-serv="${esc(s.id)}" role="button"><div><div class="t">${esc(s.nome)}${s.ativo?"":" (inativo)"}</div><div class="s">${s.duracao_min} min</div></div><b>${brl(s.preco)}</b></div>`).join("")}
   <button class="btn ghost" data-serv="">+ Novo serviço</button>
   <h3>Barbeiros</h3>
@@ -578,6 +612,159 @@ function vCadastro(){
 }
 
 const linkAgenda = () => `${PAGINA_AGENDAMENTO}${st.api.demo?"":"?b="+st.bid}`;
+
+// ---------- configuração guiada ----------
+function precisaConfigurar(){ return !!(st.api && !st.api.demo && st.perfil?.papel!=="super_admin" && st.base?.barbearia && st.base.barbearia.configurada===false); }
+const SUGESTOES = [["Pigmentação",30],["Sobrancelha",15],["Corte infantil",30],["Platinado",120],["Hidratação",30],["Pezinho",15]];
+const TEMPOS = [10,15,20,30,40,45,60,75,90,120,150,180];
+function abrirConfig(){
+  const B = st.base;
+  const ativosS = B.servicos.filter(x=>x.ativo!==false);
+  const w = {
+    passo: 1,
+    serv: ativosS.map(x=>({id:x.id, nome:x.nome, dur:x.duracao_min, preco:x.preco==null?"":String(x.preco).replace(".",",")})),
+    removS: [],
+    barb: B.barbeiros.filter(x=>x.ativo!==false).map(b=>{ const m=B.bs.filter(x=>x.barbeiro_id===b.id).map(x=>x.servico_id);
+      return {id:b.id, nome:b.nome, foto_url:b.foto_url, whatsapp:b.whatsapp, todos:!m.length, s:new Set(m)}; }),
+    removB: [],
+  };
+  if(!w.serv.length) w.serv.push({nome:"Corte", dur:30, preco:""});
+  if(!w.barb.length) w.barb.push({nome:"", todos:true, s:new Set()});
+  // horários: parte do primeiro barbeiro
+  const hs = B.horarios.filter(h=>h.barbeiro_id===w.barb[0]?.id);
+  const semana = hs.find(h=>h.dia_semana>=1&&h.dia_semana<=5) || {abre:"09:00",fecha:"19:00",pausa_inicio:"12:00",pausa_fim:"13:00"};
+  const fds = hs.find(h=>h.dia_semana===6||h.dia_semana===0);
+  w.h = { dias: new Set(hs.length? hs.map(h=>h.dia_semana) : [1,2,3,4,5,6]),
+    abre:hhmm(semana.abre)||"09:00", fecha:hhmm(semana.fecha)||"19:00",
+    pausa: !!semana.pausa_inicio, pi:hhmm(semana.pausa_inicio)||"12:00", pf:hhmm(semana.pausa_fim)||"13:00",
+    fdsDif: !!(fds && (hhmm(fds.abre)!==hhmm(semana.abre) || hhmm(fds.fecha)!==hhmm(semana.fecha))),
+    fAbre: hhmm(fds?.abre)||"09:00", fFecha: hhmm(fds?.fecha)||"14:00" };
+  // usa as ids temporárias para ligar serviço novo e barbeiro
+  w.serv.forEach((x,i)=>x.k = x.id || "n"+i);
+  w.barb.forEach(b=>{ if(!b.todos) b.s = new Set([...b.s]); });
+
+  const el = document.createElement("div"); el.className="wiz"; document.body.appendChild(el);
+  const fechar = () => el.remove();
+  const lerCampos = () => {
+    if(w.passo===1) el.querySelectorAll("[data-si]").forEach(r=>{ const x=w.serv[+r.dataset.si];
+      x.nome=r.querySelector(".wn").value.trim(); x.dur=+r.querySelector(".wd").value; x.preco=r.querySelector(".wp").value.trim(); });
+    if(w.passo===2) el.querySelectorAll("[data-bi]").forEach(r=>{ w.barb[+r.dataset.bi].nome=r.querySelector(".wn").value.trim(); });
+    if(w.passo===3){ const g=c=>el.querySelector(c)?.value; Object.assign(w.h,{abre:g("#hA"),fecha:g("#hF"),pi:g("#hPi")||w.h.pi,pf:g("#hPf")||w.h.pf,fAbre:g("#hFa")||w.h.fAbre,fFecha:g("#hFf")||w.h.fFecha}); }
+  };
+  const precoNum = v => { const n=Number(String(v).replace(/\./g,"").replace(",",".")); return isFinite(n)?n:NaN; };
+  const validar = () => {
+    if(w.passo===1){
+      if(!w.serv.length) return "Coloque pelo menos um serviço.";
+      for(const x of w.serv){ if(!x.nome) return "Dê um nome para cada serviço.";
+        if(x.preco==="" || !(precoNum(x.preco)>=0)) return `Coloque o preço de "${x.nome}".`; }
+    }
+    if(w.passo===2){
+      if(!w.barb.length) return "Coloque pelo menos uma pessoa que atende.";
+      for(const b of w.barb){ if(!b.nome) return "Coloque o nome de cada barbeiro.";
+        if(!b.todos && !b.s.size) return `Marque pelo menos um serviço para ${b.nome}.`; }
+    }
+    if(w.passo===3){
+      if(!w.h.dias.size) return "Marque pelo menos um dia de atendimento.";
+      if(!w.h.abre || !w.h.fecha || w.h.fecha<=w.h.abre) return "Confira o horário de abrir e fechar.";
+      if(w.h.pausa && (!w.h.pi || !w.h.pf || w.h.pf<=w.h.pi)) return "Confira o horário do almoço.";
+      if(w.h.fdsDif && (!w.h.fAbre || !w.h.fFecha || w.h.fFecha<=w.h.fAbre)) return "Confira o horário do fim de semana.";
+    }
+    return "";
+  };
+  const optT = sel => TEMPOS.concat(TEMPOS.includes(sel)?[]:[sel]).sort((a,b)=>a-b).map(m=>`<option value="${m}" ${m===sel?"selected":""}>${m<60?m+" min":(m%60?Math.floor(m/60)+"h"+(m%60):m/60+"h")}</option>`).join("");
+  const DN = ["Dom","Seg","Ter","Qua","Qui","Sex","Sáb"];
+
+  const tela = (erro="") => {
+    const P = w.passo;
+    let corpo = "";
+    if(P===1){
+      corpo = `<h2>Quais serviços você faz?</h2>
+      <p class="wsub">Coloque o tempo e o preço de cada um. É isso que o cliente vê na hora de agendar.</p>
+      ${w.serv.map((x,i)=>`<div class="wcard" data-si="${i}">
+        <div class="wl"><input class="wn" value="${esc(x.nome)}" placeholder="Nome do serviço" aria-label="Nome do serviço"><button class="wx" data-rs="${i}" aria-label="Remover ${esc(x.nome)}">✕</button></div>
+        <div class="wg"><label>Tempo<select class="wd">${optT(x.dur||30)}</select></label>
+        <label>Preço<span class="wr"><span>R$</span><input class="wp" inputmode="decimal" value="${esc(x.preco)}" placeholder="0,00"></span></label></div></div>`).join("")}
+      <p class="wmini">Adicionar com um toque:</p>
+      <div class="wchips">${SUGESTOES.filter(([n])=>!w.serv.some(x=>x.nome.toLowerCase()===n.toLowerCase())).map(([n,m])=>`<button class="chip" data-sug="${esc(n)}" data-min="${m}">+ ${esc(n)}</button>`).join("")}<button class="chip" data-sug="" data-min="30">+ Outro</button></div>`;
+    }
+    if(P===2){
+      corpo = `<h2>Quem atende?</h2>
+      <p class="wsub">Coloque cada barbeiro e toque nos serviços que ele faz. Se você também corta, coloque seu nome.</p>
+      ${w.barb.map((b,i)=>`<div class="wcard" data-bi="${i}">
+        <div class="wl"><input class="wn" value="${esc(b.nome)}" placeholder="Nome do barbeiro" aria-label="Nome do barbeiro"><button class="wx" data-rb="${i}" aria-label="Remover">✕</button></div>
+        <div class="wchips">${w.serv.map(x=>{ const on=b.todos||b.s.has(x.k); return `<button class="chip ${on?"on":""}" data-bs="${i}" data-k="${esc(x.k)}">${on?"✓ ":""}${esc(x.nome)}</button>`; }).join("")}</div></div>`).join("")}
+      <button class="btn ghost" data-nb>+ Adicionar barbeiro</button>`;
+    }
+    if(P===3){
+      const h=w.h; const temFds = h.dias.has(6)||h.dias.has(0);
+      corpo = `<h2>Quando vocês atendem?</h2>
+      <p class="wsub">Toque nos dias. Depois, se algum barbeiro tiver horário diferente, ajuste na aba Cadastro.</p>
+      <div class="wdias">${[1,2,3,4,5,6,0].map(d=>`<button class="chip ${h.dias.has(d)?"on":""}" data-dia="${d}">${DN[d]}</button>`).join("")}</div>
+      <div class="wg"><label>Abre<input type="time" id="hA" value="${h.abre}"></label><label>Fecha<input type="time" id="hF" value="${h.fecha}"></label></div>
+      <label class="wtg"><input type="checkbox" id="hP" ${h.pausa?"checked":""}> Pausa para almoço</label>
+      ${h.pausa?`<div class="wg"><label>Sai<input type="time" id="hPi" value="${h.pi}"></label><label>Volta<input type="time" id="hPf" value="${h.pf}"></label></div>`:""}
+      ${temFds?`<label class="wtg"><input type="checkbox" id="hFd" ${h.fdsDif?"checked":""}> Sábado e domingo com outro horário</label>
+      ${h.fdsDif?`<div class="wg"><label>Abre<input type="time" id="hFa" value="${h.fAbre}"></label><label>Fecha<input type="time" id="hFf" value="${h.fFecha}"></label></div><p class="wmini">No fim de semana, sem pausa para almoço.</p>`:""}`:""}`;
+    }
+    if(P===4){
+      const link=linkAgenda();
+      corpo = `<div style="text-align:center;padding-top:20px"><div style="font-size:54px">🎉</div><h2>Tudo pronto!</h2>
+      <p class="wsub">Sua página de agendamento já está com seus serviços, preços e horários.</p></div>
+      <a class="btn" href="${esc(link)}" target="_blank" rel="noopener" style="display:block;text-align:center;text-decoration:none">Ver minha página</a>
+      <div style="height:10px"></div><button class="btn ghost" data-wqr>Mostrar QR para o cliente</button>
+      <div style="height:10px"></div><button class="btn ghost" data-wfim>Ir para a agenda</button>`;
+    }
+    el.innerHTML = `<div class="wbox">
+      ${P<4?`<div class="wtopo"><button class="wvolta" data-wv aria-label="${P===1?"Fechar":"Voltar"}">${P===1?"✕":"‹"}</button>
+        <div class="wbarra">${[1,2,3].map(n=>`<span class="${n<=P?"on":""}"></span>`).join("")}</div><span class="wpasso">${P} de 3</span></div>`:""}
+      <div class="wcorpo">${corpo}</div>
+      ${P<4?`<div class="wrod">${erro?`<div class="werr">⚠️ ${esc(erro)}</div>`:""}<button class="btn" data-wok>${P===3?"Concluir":"Continuar"}</button></div>`:""}</div>`;
+    ligar();
+    el.querySelector(".wcorpo").scrollTop = 0;
+  };
+  const ligar = () => {
+    const q=(a,f)=>el.querySelectorAll(a).forEach(x=>x.onclick=e=>{ e.preventDefault(); lerCampos(); f(x); });
+    q("[data-wv]", ()=>{ if(w.passo===1) fechar(); else { w.passo--; tela(); } });
+    q("[data-wok]", async b=>{ const e=validar(); if(e) return tela(e);
+      if(w.passo<3){ w.passo++; return tela(); }
+      b.disabled=true; b.textContent="Salvando…";
+      try{ await salvarConfig(w); w.passo=4; tela(); }catch(err){ tela(err.message||"Não foi possível salvar. Tente de novo."); } });
+    q("[data-rs]", x=>{ const i=+x.dataset.rs, sv=w.serv[i]; if(sv.id) w.removS.push(sv.id); w.serv.splice(i,1);
+      w.barb.forEach(b=>b.s.delete(sv.k)); tela(); });
+    q("[data-sug]", x=>{ const k="n"+Date.now(); w.serv.push({k,nome:x.dataset.sug,dur:+x.dataset.min,preco:""});
+      w.barb.forEach(b=>{ if(!b.todos) b.s.add(k); }); tela();
+      const ult=[...el.querySelectorAll("[data-si]")].pop(); (x.dataset.sug? ult.querySelector(".wp") : ult.querySelector(".wn")).focus(); });
+    q("[data-rb]", x=>{ const i=+x.dataset.rb, b=w.barb[i]; if(b.id) w.removB.push(b); w.barb.splice(i,1); tela(); });
+    q("[data-nb]", ()=>{ w.barb.push({nome:"",todos:true,s:new Set()}); tela(); [...el.querySelectorAll("[data-bi] .wn")].pop().focus(); });
+    q("[data-bs]", x=>{ const b=w.barb[+x.dataset.bs], k=x.dataset.k;
+      if(b.todos){ b.todos=false; b.s=new Set(w.serv.map(v=>v.k)); }
+      b.s.has(k)? b.s.delete(k) : b.s.add(k);
+      if(w.serv.every(v=>b.s.has(v.k))){ b.todos=true; b.s=new Set(); } tela(); });
+    q("[data-dia]", x=>{ const d=+x.dataset.dia; w.h.dias.has(d)? w.h.dias.delete(d) : w.h.dias.add(d); tela(); });
+    const hp=el.querySelector("#hP"); if(hp) hp.onchange=()=>{ lerCampos(); w.h.pausa=hp.checked; tela(); };
+    const hf=el.querySelector("#hFd"); if(hf) hf.onchange=()=>{ lerCampos(); w.h.fdsDif=hf.checked; tela(); };
+    q("[data-wqr]", ()=>{ fechar(); mostrarQr(); });
+    q("[data-wfim]", ()=>{ fechar(); });
+  };
+  tela();
+}
+async function salvarConfig(w){
+  const api=st.api, bid=st.bid, precoNum=v=>Number(String(v).replace(/\./g,"").replace(",","."));
+  const idDe={};
+  for(const x of w.serv){ idDe[x.k] = await api.salvarServico(bid,{id:x.id,nome:x.nome,duracao_min:x.dur,preco:precoNum(x.preco),ativo:true}); }
+  for(const id of w.removS){ const o=st.base.servicos.find(v=>v.id===id); if(o) await api.salvarServico(bid,{...o,ativo:false}); }
+  const h=w.h, hrs=[...h.dias].sort().map(d=>{ const fds=(d===6||d===0)&&h.fdsDif;
+    return fds ? {dia_semana:d,abre:h.fAbre,fecha:h.fFecha,pausa_inicio:null,pausa_fim:null}
+               : {dia_semana:d,abre:h.abre,fecha:h.fecha,pausa_inicio:h.pausa?h.pi:null,pausa_fim:h.pausa?h.pf:null}; });
+  for(const b of w.barb){
+    const servs = b.todos ? [] : [...b.s].map(k=>idDe[k]).filter(Boolean);
+    await api.salvarBarbeiro(bid,{id:b.id,nome:b.nome,whatsapp:b.whatsapp||null,ativo:true}, servs, hrs);
+  }
+  for(const b of w.removB) await api.salvarBarbeiro(bid,{id:b.id,nome:b.nome,whatsapp:b.whatsapp||null,ativo:false},
+    st.base.bs.filter(x=>x.barbeiro_id===b.id).map(x=>x.servico_id), st.base.horarios.filter(x=>x.barbeiro_id===b.id).map(({dia_semana,abre,fecha,pausa_inicio,pausa_fim})=>({dia_semana,abre,fecha,pausa_inicio,pausa_fim})));
+  await api.salvarBarbearia(bid,{configurada:true});
+  st.base = await api.base(bid); await recarregar();
+}
 
 let travaTela=null;
 async function mostrarQr(){
@@ -999,6 +1186,7 @@ function bind(){
   $.querySelectorAll("[data-vend]").forEach(r=>r.onclick=()=>verVendedor(r.dataset.vend));
   const iq=document.getElementById("imprimirQr"); if(iq) iq.onclick=imprimirPlaca;
   const qt=document.getElementById("qrTopo"); if(qt) qt.onclick=mostrarQr;
+  $.querySelectorAll("[data-config]").forEach(x=>x.onclick=()=>abrirConfig());
   $.querySelectorAll("[data-qrtela]").forEach(x=>x.onclick=mostrarQr);
   const ac=$.querySelector("[data-acesso]"); if(ac){ ac.onclick=formAcesso;
     st.api.donos(st.bid).then(d=>{ const x=document.getElementById("listaDonos"); if(x) x.textContent = d.length ? d.map(v=>v.email).join(", ") : "Sem login de dono ainda"; }).catch(()=>{}); }
