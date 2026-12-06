@@ -73,6 +73,9 @@
   .wrod{padding:12px 16px calc(12px + env(safe-area-inset-bottom));border-top:1px solid var(--line);background:var(--bg)}
   .ajuda{margin:6px 0 4px;color:var(--muted);font-size:14px}.ajuda summary{color:var(--accent);cursor:pointer}
   .passos{padding-left:20px;color:var(--muted);font-size:14px;margin:8px 0}.passos li{margin:5px 0}.passos b{color:var(--text)}
+  .pushcard{display:flex;gap:12px;align-items:center;background:linear-gradient(135deg,#2a2216,#1e1a17);border:1px solid #4a3a1c;border-radius:14px;padding:12px 14px;margin:12px 0}
+  .pushcard b{display:block;font-size:15px}.pushcard span{display:block;color:var(--muted);font-size:13px}
+  .pushcard .pb{display:flex;flex-direction:column;align-items:center;gap:2px}.pushcard .btn{width:auto;padding:9px 16px;font-size:14px}.pushcard .linkbtn{font-size:12px}
   .linkbtn{background:none;border:0;color:var(--muted);font-size:14px;padding:8px}
   .faixa{position:sticky;top:0;z-index:7;background:var(--accent);color:var(--ink);text-align:center;font-weight:800;letter-spacing:.2em;font-size:12px;padding:calc(4px + env(safe-area-inset-top)) 0 4px}
   .faixa + header.top{top:24px}
@@ -332,6 +335,13 @@ function apiReal(sb){
         headers:{"Content-Type":"application/json", apikey:SUPABASE_KEY, Authorization:`Bearer ${session?.access_token||""}`}, body:JSON.stringify(body)});
       const d = await r.json().catch(()=>({erro:"Erro de conexão"})); if(!r.ok || d.erro) throw new Error(d.erro||"Não foi possível concluir."); return d; },
     async assinar(bid, f){ return this._cobranca({acao:"assinar", barbearia_id:bid, ...f}); },
+    async chavePush(){ return ok(await t.rpc("chave_push")); },
+    async salvarInscricao(bid, j, aparelho){ ok(await t.from("push_inscricoes").upsert({barbearia_id:bid, endpoint:j.endpoint, p256dh:j.keys.p256dh, auth:j.keys.auth, aparelho}, {onConflict:"endpoint"})); },
+    async removerInscricao(endpoint){ ok(await t.from("push_inscricoes").delete().eq("endpoint", endpoint)); },
+    async testePush(bid, endpoint){ const {data:{session}} = await sb.auth.getSession();
+      const r = await fetch(`${SUPABASE_URL}/functions/v1/entrada-push`, {method:"POST",
+        headers:{"Content-Type":"application/json", apikey:SUPABASE_KEY, Authorization:`Bearer ${session?.access_token||""}`}, body:JSON.stringify({tipo:"teste", barbearia_id:bid, endpoint})});
+      const d = await r.json().catch(()=>({})); if(!r.ok || d.erro) throw new Error(d.erro||"Não foi possível testar."); return d; },
     async pagar(bid){ return this._cobranca({acao:"pagar", barbearia_id:bid}); },
     async vendas(){ return ok(await t.from("vendas").select("*").order("data_venda",{ascending:false})); },
     async salvarVenda(f){ const v = ok(await t.from("vendas").insert(f).select().single());
@@ -394,6 +404,11 @@ async function iniciar(api){
   try{
     st.perfil = await api.perfil();
     if(!st.perfil.barbearias.length) throw new Error("Nenhuma barbearia cadastrada ainda.");
+    const qs=new URLSearchParams(location.search);
+    if(/^\d{4}-\d{2}-\d{2}$/.test(qs.get("dia")||"")) st.dia=qs.get("dia");
+    if(["agenda","retorno","resultados","cadastro","link"].includes(qs.get("aba"))) st.aba=qs.get("aba");
+    if(qs.has("dia")||qs.has("aba")) history.replaceState(null,"","/painel/");
+    await lerPush();
     await trocarBarbearia(st.perfil.barbearias[0].id);
     boasVindas();
   }catch(e){ telaLogin(e.message); }
@@ -482,10 +497,12 @@ const tab = (id, nome, svg, n) => `<button data-aba="${id}" class="${st.aba===id
 
 function vAgenda(){
   const dias = Array.from({length:10},(_,i)=>addDias(addDias(hojeISO(),-2),i));
+  if(!dias.includes(st.dia)){ dias.push(st.dia); dias.sort(); }
   const lista = st.ag.filter(a => st.filtro==="todos" || a.barbeiro_id===st.filtro);
   const ativos = lista.filter(a=>a.status!=="cancelado");
   const previsto = ativos.filter(a=>a.status!=="faltou").reduce((s,a)=>s+Number(servico(a.servico_id).preco||0),0);
   return `
+  ${cartaoPush()}
   <div class="days" id="days">${dias.map(d=>{ const dt=new Date(d+"T12:00:00");
     return `<button class="day ${d===st.dia?"sel":""}" data-dia="${d}"><div class="w">${d===hojeISO()?"Hoje":DIAS[dt.getDay()]}</div><div class="d">${dt.getDate()}</div></button>`;}).join("")}</div>
   <div class="kpis">
@@ -637,6 +654,8 @@ function vCadastro(){
   const contaServ = b => { const l=st.base.bs.filter(x=>x.barbeiro_id===b.id).length; return l? `${l} serviço${l>1?"s":""}` : "todos os serviços"; };
   const dias = b => st.base.horarios.filter(h=>h.barbeiro_id===b.id).map(h=>DIAS[h.dia_semana]).join(", ") || "sem horários";
   return `<button class="btn ghost" data-config style="margin-top:14px">✨ Configuração guiada (serviços, barbeiros e horários)</button>
+  <div class="row" style="margin-top:12px"><div><div class="t">🔔 Avisos de reserva neste celular</div><div class="s">${pushTxt()}</div></div>
+    ${st.push.on?`<button class="act" data-pushoff>Desligar</button>`:`<button class="act ok" data-pushon>Ativar</button>`}</div>
   <h3>Serviços</h3>
   ${st.base.servicos.map(s=>`<div class="row" data-serv="${esc(s.id)}" role="button"><div><div class="t">${esc(s.nome)}${s.ativo?"":" (inativo)"}</div><div class="s">${s.duracao_min} min</div></div><b>${brl(s.preco)}</b></div>`).join("")}
   <button class="btn ghost" data-serv="">+ Novo serviço</button>
@@ -1280,6 +1299,9 @@ function bind(){
   const iq=document.getElementById("imprimirQr"); if(iq) iq.onclick=imprimirPlaca;
   const qt=document.getElementById("qrTopo"); if(qt) qt.onclick=mostrarQr;
   $.querySelectorAll("[data-config]").forEach(x=>x.onclick=()=>abrirConfig());
+  $.querySelectorAll("[data-pushon]").forEach(x=>x.onclick=()=>ativarPush(x));
+  $.querySelectorAll("[data-pushoff]").forEach(x=>x.onclick=()=>desligarPush());
+  $.querySelectorAll("[data-pushx]").forEach(x=>x.onclick=()=>{ try{ localStorage.setItem("liberon_push_fechado","1"); }catch(e){} render(); });
   $.querySelectorAll("[data-qrtela]").forEach(x=>x.onclick=mostrarQr);
   const ac=$.querySelector("[data-acesso]"); if(ac){ ac.onclick=formAcesso;
     st.api.donos(st.bid).then(d=>{ const x=document.getElementById("listaDonos"); if(x) x.textContent = d.length ? d.map(v=>v.email).join(", ") : "Sem login de dono ainda"; }).catch(()=>{}); }
@@ -1290,6 +1312,65 @@ function bind(){
   const d=$.querySelector(".day.sel"); if(d) d.scrollIntoView({inline:"center",block:"nearest"});
 }
 
+
+// ---------- avisos de reserva (notificação no celular) ----------
+st.push = { on:false, suportado: ("serviceWorker" in navigator) && ("PushManager" in window) && ("Notification" in window) };
+const b64uBytes = s => { s=s.replace(/-/g,"+").replace(/_/g,"/"); while(s.length%4) s+="="; return Uint8Array.from(atob(s), c=>c.charCodeAt(0)); };
+function pushTxt(){
+  if(st.push.on) return "Ativados: cada reserva nova aparece como notificação.";
+  if(ehIOS() && !ehApp()) return "No iPhone, instale o app na tela inicial para receber.";
+  if(!st.push.suportado) return "Este navegador não recebe notificações.";
+  if(window.Notification && Notification.permission==="denied") return "Bloqueados nas configurações do celular.";
+  return "Desligados.";
+}
+function cartaoPush(){
+  let fechado=false; try{ fechado = !!localStorage.getItem("liberon_push_fechado"); }catch(e){}
+  if(st.push.on || fechado) return "";
+  return `<div class="pushcard"><div style="font-size:26px">🔔</div><div style="flex:1"><b>Receba um aviso a cada reserva</b><span>Mesmo com o app fechado, igual mensagem de WhatsApp.</span></div>
+    <div class="pb"><button class="btn sm" data-pushon>Ativar</button><button class="linkbtn" data-pushx aria-label="Agora não">Agora não</button></div></div>`;
+}
+async function lerPush(){
+  if(!st.push.suportado){ st.push.on=false; return; }
+  try{ const reg = await navigator.serviceWorker.getRegistration("/"); const sub = reg && await reg.pushManager.getSubscription();
+    st.push.on = !!sub && Notification.permission==="granted"; st.push.endpoint = sub?.endpoint; }catch(e){ st.push.on=false; }
+}
+async function ativarPush(botao){
+  if(st.api.demo){ toast("Na demonstração os avisos não são ativados. Entre com uma conta de verdade."); return; }
+  if(ehIOS() && !ehApp()){
+    abrirSheet(`<h2>Primeiro, instale o app</h2><p class="note" style="margin-bottom:12px">No iPhone, os avisos só chegam pelo app instalado na tela inicial (iOS 16.4 ou mais novo).</p>
+      <ol class="passos"><li>Abra <b>${esc(location.origin)}/app</b> no <b>Safari</b>.</li><li>Toque em <b>Compartilhar</b> ⬆️ e depois em <b>Adicionar à Tela de Início</b>.</li><li>Abra o app pelo ícone novo e toque em <b>Ativar</b> de novo.</li></ol>`, async()=>{});
+    return;
+  }
+  if(!st.push.suportado){ toast("Este navegador não recebe notificações. Use o Chrome no Android ou o app instalado no iPhone."); return; }
+  if(botao){ botao.disabled=true; botao.textContent="Ativando…"; }
+  try{
+    const perm = await Notification.requestPermission();
+    if(perm!=="granted") throw new Error(perm==="denied" ? "Os avisos estão bloqueados. Libere em Configurações do celular → Notificações → navegador ou app, e tente de novo." : "Você não permitiu os avisos.");
+    const reg = await navigator.serviceWorker.register("/sw.js"); await navigator.serviceWorker.ready;
+    let sub = await reg.pushManager.getSubscription();
+    if(!sub){ const chave = await st.api.chavePush(); sub = await reg.pushManager.subscribe({userVisibleOnly:true, applicationServerKey:b64uBytes(chave)}); }
+    const j = sub.toJSON();
+    const aparelho = (/iphone|ipad/i.test(navigator.userAgent)?"iPhone":/android/i.test(navigator.userAgent)?"Android":"Computador") + (ehApp()?" · app":"");
+    await st.api.salvarInscricao(st.bid, j, aparelho);
+    st.push.on=true; st.push.endpoint=j.endpoint; render();
+    try{ await st.api.testePush(st.bid, j.endpoint); toast("Pronto! Mandamos um aviso de teste."); }catch(e){ toast("Avisos ativados."); }
+  }catch(e){ toast(e.message||"Não foi possível ativar."); if(botao){ botao.disabled=false; botao.textContent="Ativar"; } }
+}
+async function desligarPush(){
+  try{ const reg = await navigator.serviceWorker.getRegistration("/"); const sub = reg && await reg.pushManager.getSubscription();
+    if(sub){ try{ await st.api.removerInscricao(sub.endpoint); }catch(e){} await sub.unsubscribe(); }
+  }catch(e){}
+  st.push.on=false; render(); toast("Avisos desligados neste celular.");
+}
+function bip(){ try{ const c=new (window.AudioContext||window.webkitAudioContext)(); const o=c.createOscillator(), g=c.createGain();
+  o.type="sine"; o.frequency.setValueAtTime(880,c.currentTime); o.frequency.setValueAtTime(1320,c.currentTime+.12);
+  g.gain.setValueAtTime(.15,c.currentTime); g.gain.exponentialRampToValueAtTime(.001,c.currentTime+.45);
+  o.connect(g); g.connect(c.destination); o.start(); o.stop(c.currentTime+.5); }catch(e){} }
+if("serviceWorker" in navigator) navigator.serviceWorker.addEventListener("message", async e=>{
+  const m=e.data||{}; if(m.tipo!=="push" || !st.bid) return;
+  bip(); toast(`${m.titulo}: ${m.corpo}`);
+  try{ await recarregar(); }catch(_){}
+});
 // ---------- app instalável ----------
 let pedidoInstalar=null;
 const ehApp=()=>matchMedia("(display-mode: standalone)").matches || navigator.standalone===true;
