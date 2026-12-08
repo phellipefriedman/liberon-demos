@@ -66,6 +66,19 @@
   .ticket b{color:var(--text)}
   .loading{color:var(--muted);padding:40px 0;text-align:center}
   footer{color:#6d635a;font-size:12px;text-align:center;padding:28px 0 10px}
+  .planos{display:flex;align-items:center;gap:12px;width:100%;text-align:left;background:linear-gradient(135deg,#2a2216,#1e1a17);border:1px solid #4a3a1c;color:var(--text);border-radius:14px;padding:13px 14px;margin-top:12px;font:inherit;cursor:pointer}
+  .planos span:first-child{font-size:24px}.planos span:nth-child(2){flex:1}.planos b{display:block;font-size:15px}.planos small{color:var(--muted);font-size:13px}
+  .planos span:last-child{color:var(--accent);font-size:24px}
+  .modal{position:fixed;inset:0;z-index:50;background:rgba(0,0,0,.7);display:flex;align-items:flex-end;justify-content:center}
+  .mbox{background:var(--bg);border:1px solid var(--line);border-radius:22px 22px 0 0;width:100%;max-width:560px;max-height:88vh;overflow:auto;padding:22px 18px calc(22px + env(safe-area-inset-bottom));position:relative}
+  .mx{position:absolute;top:14px;right:14px;background:var(--card);border:1px solid var(--line);color:var(--text);border-radius:50%;width:38px;height:38px;font-size:16px}
+  .plano{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;margin-bottom:12px}
+  .plano .ph{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin-bottom:8px}.plano .ph b{font-size:17px}
+  .plano .ph span{color:var(--accent);font-weight:800;font-size:20px;white-space:nowrap}.plano .ph small{font-size:13px;color:var(--muted);font-weight:400}
+  .plano ul{list-style:none;padding:0;margin:0 0 10px}.plano li{color:#e2dad1;font-size:15px;margin:5px 0}
+  .plano .eco{background:#1f2a1c;color:#8fd18f;border-radius:10px;padding:7px 10px;font-size:14px;font-weight:700;margin-bottom:10px;display:inline-block}
+  .plano .btn{display:block;text-align:center;text-decoration:none}
+  .zap{background:#25d366!important;color:#08210f!important}
   .sinal{background:#2a2216;border:1px solid #4a3a1c;color:#e9d6ad;border-radius:12px;padding:12px;font-size:14px;margin-top:14px;line-height:1.5}
   .sinal b{color:var(--accent)}
   .pix{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px;margin-top:18px;text-align:left}
@@ -121,13 +134,45 @@ function pixCopiaECola(chave, valor, nome, cidade){
     + f("62", f("05","***")) + "6304";
   return corpo + crc16(corpo);
 }
-function valorSinal(){ const p=Number(st.info?.sinal_pct||0), v=Number(st.servico?.preco||0); return p>0 && v>0 && st.info.pix_chave ? Math.round(v*p)/100 : 0; }
+function valorSinal(){ if(st.assinante) return 0; const p=Number(st.info?.sinal_pct||0), v=Number(st.servico?.preco||0); return p>0 && v>0 && st.info.pix_chave ? Math.round(v*p)/100 : 0; }
 function regraCancel(){ const h=Number(st.info?.cancelamento_horas||0); return h ? `Se cancelar com menos de ${h}h de antecedência, o sinal não é devolvido.` : "Se precisar cancelar, o sinal é devolvido."; }
+
+// ---------- planos mensais ----------
+let ultimoZapConferido="";
+async function conferirAssinante(){
+  const d=String(st.zap||"").replace(/\D/g,"");
+  if(DEMO || !Number(st.info?.sinal_pct) || d.length<10 || d===ultimoZapConferido) return;
+  ultimoZapConferido=d;
+  try{ const ok = await rpc("eh_assinante",{p_barbearia:BARBEARIA_ID, p_whatsapp:d});
+    if(String(st.zap||"").replace(/\D/g,"")!==d) return;
+    st.assinante=!!ok;
+    const box=document.querySelector(".sinal");
+    if(box) box.innerHTML = st.assinante ? "📦 <b>Você é assinante:</b> não precisa pagar sinal." : box.dataset.txt;
+    atualizarBarra();
+  }catch(e){}
+}
+function abrirPlanos(){
+  const i=st.info;
+  const d=document.createElement("div"); d.className="modal";
+  d.innerHTML=`<div class="mbox"><button class="mx" aria-label="Fechar">✕</button>
+    <h2 style="margin:0 0 4px">Planos mensais</h2><p class="pp" style="color:var(--muted);margin-bottom:14px">Pague por mês e corte sem se preocupar.</p>
+    ${i.pacotes.map(p=>{ const tot=(p.itens||[]).reduce((s,x)=>s+Number(x.valor||0),0), eco=tot-Number(p.preco);
+      const msg=`Olá! Vi na página de agendamento e tenho interesse no ${p.nome} (${fmtBRL(p.preco)}/mês). Como faço para assinar?`;
+      return `<div class="plano"><div class="ph"><b>${esc(p.nome)}</b><span>${fmtBRL(p.preco)}<small>/mês</small></span></div>
+        <ul>${(p.itens||[]).map(x=>`<li>✓ ${esc(x.descricao)}</li>`).join("")}</ul>
+        ${eco>0?`<div class="eco">Você economiza ${fmtBRL(eco)} por mês</div>`:""}
+        ${i.whatsapp?`<a class="btn zap" target="_blank" rel="noopener" href="https://wa.me/${String(i.whatsapp).replace(/\D/g,"")}?text=${encodeURIComponent(msg)}">Quero esse plano</a>`:""}</div>`; }).join("")}
+    </div>`;
+  document.body.appendChild(d);
+  const f=()=>d.remove(); d.querySelector(".mx").onclick=f; d.onclick=e=>{ if(e.target===d) f(); };
+}
 
 // ---------- Demonstração (sem ?b=) ----------
 const demoData = {
   id:"demo", nome:"Barbearia Exemplo", endereco:"Rua das Pedras, 120 – Búzios", whatsapp:"5522999990000",
   sinal_pct:50, pix_chave:"+5522999990000", pix_nome:"Barbearia Exemplo", pix_cidade:"Buzios", cancelamento_horas:24,
+  pacotes:[{id:"p1",nome:"Plano Corte Semanal",preco:139.9,itens:[{descricao:"4 cortes por mês (1 por semana)",valor:160},{descricao:"Lavagem e finalização",valor:0},{descricao:"Horário preferencial no sábado",valor:0}]},
+           {id:"p2",nome:"Plano Corte + Barba",preco:229.9,itens:[{descricao:"4 cortes por mês",valor:160},{descricao:"4 barbas por mês",valor:120},{descricao:"1 sobrancelha por mês",valor:20}]}],
   servicos:[
     {id:"s1",nome:"Barba",duracao_min:30,preco:30},
     {id:"s2",nome:"Corte",duracao_min:30,preco:40},
@@ -222,6 +267,7 @@ function render(){
             <span class="price">${s.preco!=null?fmtBRL(s.preco):""}</span>
           </button>`).join("")}
       </div>
+      ${(i.pacotes||[]).length?`<button class="planos" id="verPlanos"><span>📦</span><span><b>Corta toda semana? Conheça os planos mensais</b><small>A partir de ${fmtBRL(Math.min(...i.pacotes.map(p=>Number(p.preco))))}/mês</small></span><span>›</span></button>`:""}
     </section>
 
     <section class="${st.servico?"":"hidden"}">
@@ -254,7 +300,7 @@ function render(){
       <div class="hint">A barbearia usa esse número para falar com você.</div>
       <label for="nasc">Aniversário <span style="opacity:.7">(opcional, para ganhar um mimo)</span></label>
       <input id="nasc" inputmode="numeric" placeholder="dd/mm" maxlength="5" value="${esc(st.nasc||"")}">
-      ${valorSinal()?`<div class="sinal"><b>💰 Sinal para confirmar: ${fmtBRL(valorSinal())}</b> (${st.info.sinal_pct}% do valor), pago por Pix logo depois de agendar. ${regraCancel()}</div>`:""}
+      ${valorSinal()||st.assinante?`<div class="sinal" data-txt="${esc(`<b>💰 Sinal para confirmar: ${fmtBRL(Math.round(Number(st.servico?.preco||0)*Number(st.info?.sinal_pct||0))/100)}</b> (${st.info?.sinal_pct}% do valor), pago por Pix logo depois de agendar. ${regraCancel()}`)}">${st.assinante?"📦 <b>Você é assinante:</b> não precisa pagar sinal.":`<b>💰 Sinal para confirmar: ${fmtBRL(valorSinal())}</b> (${st.info.sinal_pct}% do valor), pago por Pix logo depois de agendar. ${regraCancel()}`}</div>`:""}
       <div id="erro"></div>
     </section>
 
@@ -299,7 +345,8 @@ function bind(){
   bindSlots();
   const n=document.getElementById("nome"), z=document.getElementById("zap");
   n.oninput=()=>{st.nome=n.value; atualizarBarra();};
-  z.oninput=()=>{z.value=mascara(z.value); st.zap=z.value; atualizarBarra();};
+  z.oninput=()=>{z.value=mascara(z.value); st.zap=z.value; atualizarBarra(); conferirAssinante();};
+  const vp=document.getElementById("verPlanos"); if(vp) vp.onclick=abrirPlanos;
   const na=document.getElementById("nasc"); na.oninput=()=>{ let d=na.value.replace(/\D/g,"").slice(0,4); na.value=d.length>2?d.slice(0,2)+"/"+d.slice(2):d; st.nasc=na.value; };
 }
 function bindSlots(){
