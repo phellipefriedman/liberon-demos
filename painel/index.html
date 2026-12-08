@@ -81,6 +81,11 @@
   .wr{display:flex;align-items:center;gap:4px;background:var(--card2);border:1px solid var(--line);border-radius:10px;padding:0 0 0 8px}
   .wr span{color:var(--muted);font-size:13px}.wr input{border:0!important;background:transparent!important;min-width:0}
   .wx{background:none;border:0;color:var(--muted);font-size:17px}
+  .indique{background:linear-gradient(135deg,#2a2216,#1e1a17);border:1px solid #4a3a1c;border-radius:16px;padding:16px;margin-top:22px}
+  .indique .ih{font-size:19px;font-weight:800;margin-bottom:6px}.indique p{color:#e2dad1;font-size:15px;margin-bottom:12px}.indique p b{color:var(--accent)}
+  .istat{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:12px}.istat div{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px;text-align:center}
+  .istat b{display:block;font-size:18px}.istat span{color:var(--muted);font-size:12px}
+  .zapbtn{text-align:center;text-decoration:none;color:#25d366!important;border-color:#25d36655!important}
   .linkbtn{background:none;border:0;color:var(--muted);font-size:14px;padding:8px}
   .faixa{position:sticky;top:0;z-index:7;background:var(--accent);color:var(--ink);text-align:center;font-weight:800;letter-spacing:.2em;font-size:12px;padding:calc(4px + env(safe-area-inset-top)) 0 4px}
   .faixa + header.top{top:24px}
@@ -237,6 +242,10 @@ function apiDemo(){
       return id;
     },
     async salvarBarbearia(_, f){ Object.assign(D.barbearia, f); },
+    async meuIndicador(){ return D.indicador || null; },
+    async virarIndicador(){ D.indicador = {codigo:"EXEMPLO", pix_chave:null, tem_wallet:false, indicadas:2, pagantes:1, a_receber:69.9, recebido:0,
+      lista:[{nome:"Barbearia do Zé", status:"ativa", desde:addDias(hojeISO(),-20)},{nome:"Studio Navalha", status:"teste", desde:addDias(hojeISO(),-4)}]}; return D.indicador; },
+    async salvarIndicador(pix){ D.indicador.pix_chave = pix; return D.indicador; },
     async uploadFoto(_, arquivo){ return URL.createObjectURL(await reduzirFoto(arquivo)); },
     async sair(){},
     async donos(){ return [{email:"dono@barbeariaexemplo.com.br"}]; },
@@ -348,7 +357,7 @@ function apiReal(sb){
       const {count} = await q; return count||0; },
     async removerBloqueio(id){ ok(await t.from("bloqueios").delete().eq("id",id)); },
     async situacao(bid){ return ok(await t.rpc("situacao_assinatura",{p_barbearia:bid})); },
-    async vendedores(){ const v = ok(await t.from("vendedores").select("id,nome,codigo,whatsapp,email,ativo,asaas_wallet_id").order("nome"));
+    async vendedores(){ const v = ok(await t.from("vendedores").select("id,nome,codigo,whatsapp,email,ativo,asaas_wallet_id,pix_chave,origem").order("nome"));
       const b = ok(await t.from("barbearias").select("vendedor_id").not("vendedor_id","is",null)); const c={}; b.forEach(x=>c[x.vendedor_id]=(c[x.vendedor_id]||0)+1);
       return v.map(x=>({...x, barbearias:c[x.id]||0})); },
     async salvarVendedor(f){ ok(await t.from("vendedores").insert(f)); },
@@ -359,6 +368,9 @@ function apiReal(sb){
       const d = await r.json().catch(()=>({erro:"Erro de conexão"})); if(!r.ok || d.erro) throw new Error(d.erro||"Não foi possível concluir."); return d; },
     async assinar(bid, f){ return this._cobranca({acao:"assinar", barbearia_id:bid, ...f}); },
     async chavePush(){ return ok(await t.rpc("chave_push")); },
+    async meuIndicador(){ return ok(await t.rpc("meu_indicador")); },
+    async virarIndicador(){ return ok(await t.rpc("virar_indicador")); },
+    async salvarIndicador(pix, wallet){ return ok(await t.rpc("salvar_indicador",{p_pix:pix||"", p_wallet:wallet||""})); },
     async salvarInscricao(bid, j, aparelho){ ok(await t.from("push_inscricoes").upsert({barbearia_id:bid, endpoint:j.endpoint, p256dh:j.keys.p256dh, auth:j.keys.auth, aparelho}, {onConflict:"endpoint"})); },
     async removerInscricao(endpoint){ ok(await t.from("push_inscricoes").delete().eq("endpoint", endpoint)); },
     async testePush(bid, endpoint){ const {data:{session}} = await sb.auth.getSession();
@@ -462,6 +474,7 @@ async function recarregar(){
   st.bloq = await st.api.bloqueios(st.bid, st.dia);
   st.fid = await st.api.fidelidade(st.bid, [...new Set(st.ag.map(a=>a.cliente_id).filter(Boolean))]);
   if(st.aba==="resultados") st.res = await st.api.resultados(st.bid, st.mes);
+  if(st.aba==="link"){ try{ st.ind = await st.api.meuIndicador(st.bid); }catch(e){ st.ind = null; } }
   render();
 }
 
@@ -705,7 +718,7 @@ function vCadastro(){
   <div class="row" data-acesso role="button"><div><div class="t">Acesso do dono desta barbearia</div><div class="s" id="listaDonos">Carregando…</div></div><span class="s">Gerenciar</span></div>
   <button class="btn" data-nova>+ Cadastrar nova barbearia</button>
   <h3>Vendedores</h3>
-  ${(st.vendedores||[]).map(v=>`<div class="row" data-vend="${esc(v.id)}" role="button"><div><div class="t">${esc(v.nome)} · ${esc(v.codigo)}</div><div class="s">${v.barbearias} barbearia${v.barbearias===1?"":"s"}${v.ativo?"":" · inativo"}</div></div><span class="s">Link e QR</span></div>`).join("") || `<p class="note">Nenhum vendedor ainda.</p>`}
+  ${(st.vendedores||[]).map(v=>`<div class="row" data-vend="${esc(v.id)}" role="button"><div><div class="t">${esc(v.nome)} · ${esc(v.codigo)}${v.origem==="barbeiro"?" · barbeiro indicador":""}</div><div class="s">${v.barbearias} barbearia${v.barbearias===1?"":"s"}${v.ativo?"":" · inativo"}</div></div><span class="s">Link e QR</span></div>`).join("") || `<p class="note">Nenhum vendedor ainda.</p>`}
   <button class="btn ghost" data-novovend>+ Novo vendedor</button>
   <h3>Vendas e comissões</h3>
   <div class="grid2"><button class="btn ghost" data-vendas>Sites e programas</button><button class="btn ghost" data-extrato>Extrato de comissões</button></div>`:""}`;
@@ -1016,7 +1029,27 @@ function vLink(){
   <div class="qr" id="qrLoja" style="margin-top:14px">${qrSvg(link)}</div>
   <div class="grid2"><a class="btn ghost" style="text-align:center;text-decoration:none" download="qr-agendamento.png" href="${qrPng(link)}">Baixar QR Code</a><button class="btn ghost" id="imprimirQr">Imprimir placa</button></div>
   <h3>Mensagem pronta para a resposta automática</h3>
-  <div class="linkbox" style="word-break:normal">Olá! Para agendar seu horário na ${esc(st.base.barbearia.nome)}, é só escolher aqui: ${esc(link)}</div>`;
+  <div class="linkbox" style="word-break:normal">Olá! Para agendar seu horário na ${esc(st.base.barbearia.nome)}, é só escolher aqui: ${esc(link)}</div>
+  ${vIndique()}`;
+}
+function vIndique(){
+  if(st.perfil?.papel==="super_admin" && !st.api.demo) return "";
+  const i = st.ind;
+  const regra = `Indique o Liberon Agenda para outro barbeiro. Quando ele assinar, <b>a primeira mensalidade inteira (R$ 69,90) é sua</b>.`;
+  if(!i) return `<div class="indique"><div class="ih">🤝 Indique e ganhe</div><p>${regra}</p>
+    <button class="btn" id="virarInd">Quero meu link de indicação</button></div>`;
+  const link = `${location.origin}/cadastro/?v=${encodeURIComponent(i.codigo)}`;
+  const msg = `Fala, parceiro! Uso o Liberon Agenda na minha barbearia: o cliente agenda sozinho pelo link, o app lembra quem sumiu e pede avaliação no Google. Testa 15 dias grátis, sem cartão: ${link}`;
+  return `<div class="indique"><div class="ih">🤝 Indique e ganhe</div><p>${regra}</p>
+    <div class="istat"><div><b>${i.indicadas}</b><span>indicados</span></div><div><b>${i.pagantes}</b><span>assinando</span></div><div><b>${brl(i.a_receber)}</b><span>a receber</span></div></div>
+    <label style="margin-top:6px">Seu link de indicação</label><div class="linkbox">${esc(link)}</div>
+    <div class="grid2"><button class="btn" id="copInd">Copiar link</button><a class="btn ghost zapbtn" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(msg)}">Mandar no WhatsApp</a></div>
+    <div class="qr" style="margin-top:12px">${qrSvg(link)}</div>
+    <label for="indPix">Sua chave Pix para receber</label>
+    <div style="display:flex;gap:8px"><input id="indPix" value="${esc(i.pix_chave||"")}" placeholder="Celular, CPF, e-mail ou chave aleatória" style="flex:1;margin:0"><button class="act ok" id="salvaPix">Salvar</button></div>
+    <p class="note" style="margin-top:6px">${i.pix_chave?"Assim que o barbeiro indicado pagar a primeira mensalidade, a Liberon te paga nessa chave.":"Coloque sua chave para a Liberon te pagar a comissão."}</p>
+    ${(i.lista||[]).length?`<h3 style="margin-top:14px">Quem você indicou</h3>${i.lista.map(x=>`<div class="row"><div><div class="t">${esc(x.nome)}</div><div class="s">desde ${dataBR(x.desde)}</div></div><span class="pill" style="${x.status==="ativa"?"background:#1f2a1c;color:#8fd18f":"background:#2a2216;color:var(--accent)"}">${x.status==="ativa"?"Assinando":x.status==="teste"?"No teste":esc(x.status||"")}</span></div>`).join("")}`:""}
+  </div>`;
 }
 
 async function reduzirFoto(arquivo, max=1200){
@@ -1134,7 +1167,7 @@ async function telaExtrato(){
   const rot = {a_pagar:"a pagar", paga:"paga", via_split:"já caiu na conta dele (Asaas)"};
   const el = document.createElement("div"); el.className="sheet";
   el.innerHTML = `<div class="box"><h2>Extrato de comissões</h2>
-    ${Object.keys(porV).length?`<div class="kpis" style="grid-template-columns:1fr">${Object.entries(porV).map(([v,t])=>`<div class="kpi"><b>${brl2(t)}</b><span>a pagar para ${esc(nomeVend(v))}</span></div>`).join("")}</div>`:`<p class="note">Nada a pagar agora.</p>`}
+    ${Object.keys(porV).length?`<div class="kpis" style="grid-template-columns:1fr">${Object.entries(porV).map(([v,t])=>`<div class="kpi"><b>${brl2(t)}</b><span>a pagar para ${esc(nomeVend(v))}${(()=>{ const vv=(st.vendedores||[]).find(x=>x.id===v); return vv?.pix_chave?` · Pix: ${esc(vv.pix_chave)}`:(vv?.origem==="barbeiro"?" · sem chave Pix ainda":""); })()}</span></div>`).join("")}</div>`:`<p class="note">Nada a pagar agora.</p>`}
     ${com.map(c=>`<div class="row"><div><div class="t">${brl2(c.valor)} · ${esc(nomeVend(c.vendedor_id))}</div>
       <div class="s">${esc(c.barbearias?.nome||c.cliente||"")} · ${c.produto==="agenda"?"Agenda":"Site/programa"} · ${c.tipo==="primeira"?"venda":"mensalidade"} (${Number(c.percentual)}%) · ${new Date(c.pago_em+"T12:00:00").toLocaleDateString("pt-BR")} · ${rot[c.status]}</div></div>
       ${c.status==="a_pagar"?`<button class="act ok" data-pg="${esc(c.id)}">Paguei</button>`:""}</div>`).join("") || `<div class="empty">Nenhuma comissão ainda.</div>`}
@@ -1380,7 +1413,8 @@ function normalizarChave(tipo, v){
 // ---------- Eventos ----------
 function bind(){
   $.querySelectorAll("[data-aba]").forEach(b=>b.onclick=async()=>{ st.aba=b.dataset.aba; render(); scrollTo(0,0);
-    if(st.aba==="resultados"){ st.res=await st.api.resultados(st.bid, st.mes); render(); } });
+    if(st.aba==="resultados"){ st.res=await st.api.resultados(st.bid, st.mes); render(); }
+    if(st.aba==="link" && st.ind===undefined){ try{ st.ind=await st.api.meuIndicador(st.bid); }catch(e){ st.ind=null; } render(); } });
   $.querySelectorAll("[data-dia]").forEach(b=>b.onclick=async()=>{ st.dia=b.dataset.dia; await recarregar(); });
   $.querySelectorAll("[data-f]").forEach(b=>b.onclick=()=>{ st.filtro=b.dataset.f; render(); });
   $.querySelectorAll("[data-st]").forEach(b=>b.onclick=async()=>{
@@ -1419,6 +1453,12 @@ function bind(){
   const iq=document.getElementById("imprimirQr"); if(iq) iq.onclick=imprimirPlaca;
   const qt=document.getElementById("qrTopo"); if(qt) qt.onclick=mostrarQr;
   $.querySelectorAll("[data-config]").forEach(x=>x.onclick=()=>abrirConfig());
+  const vi=document.getElementById("virarInd"); if(vi) vi.onclick=async()=>{ vi.disabled=true; vi.textContent="Criando…";
+    try{ st.ind = await st.api.virarIndicador(st.bid); render(); toast("Pronto! Seu link de indicação está aqui."); }catch(e){ toast("Não foi possível criar agora."); vi.disabled=false; vi.textContent="Quero meu link de indicação"; } };
+  const ci=document.getElementById("copInd"); if(ci) ci.onclick=async()=>{ const l=`${location.origin}/cadastro/?v=${encodeURIComponent(st.ind.codigo)}`;
+    try{ await navigator.clipboard.writeText(l); toast("Link copiado"); }catch(e){ toast(l); } };
+  const sp=document.getElementById("salvaPix"); if(sp) sp.onclick=async()=>{ sp.disabled=true;
+    try{ st.ind = await st.api.salvarIndicador(document.getElementById("indPix").value.trim(), ""); render(); toast("Chave Pix salva"); }catch(e){ toast("Não foi possível salvar."); sp.disabled=false; } };
   $.querySelectorAll("[data-pac]").forEach(x=>x.onclick=()=>formPacote(x.dataset.pac));
   $.querySelectorAll("[data-ass]").forEach(x=>x.onclick=()=>formAssinante(x.dataset.ass));
   $.querySelectorAll("[data-pagou]").forEach(x=>x.onclick=async()=>{ const a=st.base.assinantes.find(y=>y.id===x.dataset.pagou); if(!a) return; x.disabled=true;
