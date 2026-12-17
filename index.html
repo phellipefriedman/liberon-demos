@@ -38,6 +38,9 @@
   .price{font-weight:700;white-space:nowrap}
   .days{display:flex;gap:8px;overflow-x:auto;padding-bottom:6px;scroll-snap-type:x mandatory;-webkit-overflow-scrolling:touch;margin:0 -18px;padding-left:18px;padding-right:18px}
   .days::-webkit-scrollbar{display:none}
+  .day.outra{position:relative;border-style:dashed}.day.outra .d{font-size:20px}
+  .day.outra input{position:absolute;inset:0;opacity:0;width:100%;height:100%;cursor:pointer}
+  .dica-dias{color:var(--muted);font-size:12px;margin-top:6px}
   .day{flex:0 0 64px;scroll-snap-align:start;background:var(--card);border:1.5px solid var(--line);color:var(--text);border-radius:14px;padding:10px 0;text-align:center;cursor:pointer}
   .day .w{font-size:12px;color:var(--muted);text-transform:uppercase}
   .day .d{font-size:20px;font-weight:700;margin-top:2px}
@@ -235,6 +238,16 @@ function proximosDias(n=14){
   }
   return out;
 }
+const DIAS_VISIVEIS = 21, DIAS_MAX = 90;
+function limiteData(){ const h=new Intl.DateTimeFormat("en-CA",{timeZone:TZ}).format(new Date()); const d=new Date(h+"T12:00:00"); d.setDate(d.getDate()+DIAS_MAX); return [h, d.toISOString().slice(0,10)]; }
+function diasDaFaixa(){
+  const lista = proximosDias(DIAS_VISIVEIS);
+  if(st.dia && !lista.some(d=>d.iso===st.dia)){
+    const d=new Date(st.dia+"T12:00:00");
+    lista.push({iso:st.dia, w:d.toLocaleDateString("pt-BR",{weekday:"short"}).replace(".",""), d:d.getDate(), m:d.toLocaleDateString("pt-BR",{month:"short"}).replace(".","")});
+  }
+  return lista;
+}
 
 // ---------- Render ----------
 const $app = document.getElementById("app");
@@ -283,11 +296,14 @@ function render(){
     <section class="${st.barbeiro?"":"hidden"}">
       <h2><span class="n ${st.hora?"done":""}">3</span>Dia e horário</h2>
       <div class="days">
-        ${proximosDias().map(d=>`
+        ${diasDaFaixa().map(d=>`
           <button class="day ${st.dia===d.iso?"sel":""}" data-dia="${d.iso}">
             <div class="w">${d.w}</div><div class="d">${d.d}</div><div class="m">${d.m}</div>
           </button>`).join("")}
+        <label class="day outra"><div class="w">Outra</div><div class="d">📅</div><div class="m">data</div>
+          <input type="date" id="outraData" min="${limiteData()[0]}" max="${limiteData()[1]}" aria-label="Escolher outra data (até 3 meses)"></label>
       </div>
+      <p class="dica-dias">Dá para agendar com até 3 meses de antecedência.</p>
       <div style="margin-top:14px" id="slots">${renderSlots()}</div>
     </section>
 
@@ -342,6 +358,12 @@ function bind(){
   $app.querySelectorAll("[data-dia]").forEach(b=>b.onclick=()=>{
     st.dia=b.dataset.dia; st.hora=null; carregarHorarios();
   });
+  const od=document.getElementById("outraData");
+  if(od){ od.onchange=()=>{ const [min,max]=limiteData(); const v=od.value;
+      if(!v) return; if(v<min||v>max){ alert("Escolha uma data entre hoje e os próximos 3 meses."); return; }
+      st.dia=v; st.hora=null; render(); carregarHorarios();
+      setTimeout(()=>{ const b=document.querySelector(`[data-dia="${v}"]`); if(b) b.scrollIntoView({inline:"center",block:"nearest",behavior:"smooth"}); },50); };
+    od.parentElement.onclick=()=>{ try{ od.showPicker(); }catch(e){ od.focus(); } }; }
   bindSlots();
   const n=document.getElementById("nome"), z=document.getElementById("zap");
   n.oninput=()=>{st.nome=n.value; atualizarBarra();};

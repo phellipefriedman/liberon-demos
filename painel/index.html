@@ -262,6 +262,22 @@ function apiDemo(){
     async marcarComissaoPaga(id){ D.com.find(c=>c.id===id).status="paga"; },
     async bloqueios(_, dia){ const a=new Date(`${dia}T00:00:00-03:00`), b=new Date(`${addDias(dia,1)}T00:00:00-03:00`);
       return (D.bloq||[]).filter(x=>new Date(x.inicio)<b && new Date(x.fim)>a); },
+    async buscarClientes(_, q){ q=q.toLowerCase(); const vistos=new Map();
+      [...D.ag.map(a=>({id:a.cliente_id,nome:a.clientes.nome,whatsapp:a.clientes.whatsapp})), ...D.retorno.map(r=>({id:r.cliente_id,nome:r.nome,whatsapp:r.whatsapp}))]
+        .forEach(c=>{ if(!vistos.has(c.id) && ((c.nome||"").toLowerCase().includes(q) || (c.whatsapp||"").includes(q.replace(/\D/g,"")||"#"))) vistos.set(c.id,c); });
+      return [...vistos.values()].slice(0,6); },
+    async livres(barbeiro, servico, dia){
+      const sv=D.servicos.find(x=>x.id===servico), dw=new Date(dia+"T12:00:00").getDay(), h=D.horarios.find(x=>x.barbeiro_id===barbeiro&&x.dia_semana===dw);
+      if(!sv||!h) return []; const out=[], m=t=>{const[a,b]=t.split(":").map(Number);return a*60+b;}, f=n=>String(Math.floor(n/60)).padStart(2,"0")+":"+String(n%60).padStart(2,"0");
+      for(let t=m(h.abre); t+sv.duracao_min<=m(h.fecha); t+=30){
+        if(h.pausa_inicio && t<m(h.pausa_fim) && t+sv.duracao_min>m(h.pausa_inicio)) continue;
+        const ini=new Date(`${dia}T${f(t)}:00-03:00`), fim=new Date(ini.getTime()+sv.duracao_min*60000); if(ini<=new Date()) continue;
+        if(D.ag.some(a=>a.barbeiro_id===barbeiro && ["marcado","confirmado"].includes(a.status) && new Date(a.inicio)<fim && new Date(new Date(a.inicio).getTime()+(D.servicos.find(x=>x.id===a.servico_id)?.duracao_min||30)*60000)>ini)) continue;
+        out.push(ini.toISOString()); }
+      return out; },
+    async marcar(_, f){ const cid=f.cliente_id||uid();
+      D.ag.push({id:uid(),inicio:f.inicio,barbeiro_id:f.barbeiro_id,servico_id:f.servico_id,status:"marcado",lembrete_enviado:false,avaliacao_pedida:false,cliente_id:cid,
+        clientes:{nome:f.nome,whatsapp:f.whatsapp?(f.whatsapp.replace(/\D/g,"").length<=11?"55":"")+f.whatsapp.replace(/\D/g,""):null,avaliacao_pedida_em:null}}); },
     async criarBloqueio(_, f){ D.bloq=D.bloq||[]; D.bloq.push({...f,id:uid(),barbeiros:f.barbeiro_id?{nome:D.barbeiros.find(x=>x.id===f.barbeiro_id)?.nome}:null});
       return D.ag.filter(a=>["marcado","confirmado"].includes(a.status) && (!f.barbeiro_id||a.barbeiro_id===f.barbeiro_id) && new Date(a.inicio)<new Date(f.fim) && new Date(a.inicio)>=new Date(f.inicio)).length; },
     async removerBloqueio(id){ D.bloq=(D.bloq||[]).filter(x=>x.id!==id); },
@@ -351,6 +367,12 @@ function apiReal(sb){
     async sair(){ await sb.auth.signOut(); },
     async bloqueios(bid, dia){ return ok(await t.from("bloqueios").select("id,barbeiro_id,inicio,fim,motivo,barbeiros(nome)").eq("barbearia_id",bid)
       .lt("inicio",`${addDias(dia,1)}T00:00:00-03:00`).gt("fim",`${dia}T00:00:00-03:00`).order("inicio")); },
+    async buscarClientes(bid, q){ const dig=q.replace(/\D/g,""); const nome=q.replace(/[%,()]/g,"").trim();
+      let r=t.from("clientes").select("id,nome,whatsapp").eq("barbearia_id",bid).limit(6);
+      r = dig.length>=3 ? r.or(`nome.ilike.%${nome}%,whatsapp.ilike.%${dig}%`) : r.ilike("nome",`%${nome}%`);
+      return ok(await r.order("nome")); },
+    async livres(barbeiro, servico, dia){ return ok(await t.rpc("horarios_livres",{p_barbeiro:barbeiro,p_servico:servico,p_data:dia})).map(x=>x.inicio??x); },
+    async marcar(_, f){ return ok(await t.rpc("agendar_painel",{p_barbeiro:f.barbeiro_id,p_servico:f.servico_id,p_inicio:f.inicio,p_nome:f.nome,p_whatsapp:f.whatsapp||null,p_cliente:f.cliente_id||null,p_encaixe:!!f.encaixe})); },
     async criarBloqueio(bid, f){ ok(await t.from("bloqueios").insert({...f, barbearia_id:bid}));
       let q = t.from("agendamentos").select("id",{count:"exact",head:true}).eq("barbearia_id",bid).in("status",["marcado","confirmado"]).lt("inicio",f.fim).gt("fim",f.inicio);
       if(f.barbeiro_id) q = q.eq("barbeiro_id",f.barbeiro_id);
@@ -548,7 +570,7 @@ function vAgenda(){
   </div>
   ${st.base.barbeiros.length>1?`<div class="chips"><button class="chip ${st.filtro==="todos"?"sel":""}" data-f="todos">Todos</button>
     ${st.base.barbeiros.map(b=>`<button class="chip ${st.filtro===b.id?"sel":""}" data-f="${esc(b.id)}">${esc(b.nome)}</button>`).join("")}</div>`:""}
-  <button class="btn ghost" data-bloquear style="margin-bottom:12px">🔒 Bloquear horário ou dia</button>
+  <div class="grid2" style="margin-bottom:12px"><button class="btn" data-marcar>＋ Marcar horário</button><button class="btn ghost" data-bloquear>🔒 Bloquear</button></div>
   ${st.bloq.filter(b=>st.filtro==="todos"||!b.barbeiro_id||b.barbeiro_id===st.filtro).map(b=>{
     const dIni=new Date(b.inicio), dFim=new Date(b.fim), i0=new Date(`${st.dia}T00:00:00-03:00`), i1=new Date(`${addDias(st.dia,1)}T00:00:00-03:00`);
     const diaTodo = dIni<=i0 && dFim>=i1;
@@ -1302,6 +1324,73 @@ function formBloqueio(){
     el.querySelector("#tHoras").style.display = b.dataset.tipo==="horas"?"":"none"; el.querySelector("#tDias").style.display = b.dataset.tipo==="dias"?"":"none"; });
 }
 
+function formMarcar(){
+  const bs = st.base.barbeiros.filter(b=>b.ativo!==false);
+  const faz = (b,s) => { const l=st.base.bs.filter(x=>x.barbeiro_id===b); return !l.length || l.some(x=>x.servico_id===s); };
+  const sv = st.base.servicos.filter(s=>s.ativo!==false);
+  const hoje = hojeISO(), max = addDias(hoje, 90);
+  const f = {cliente_id:null, nome:"", whatsapp:"", servico_id:sv[0]?.id, barbeiro_id:(st.filtro!=="todos"&&bs.some(b=>b.id===st.filtro))?st.filtro:bs[0]?.id, dia:st.dia<hoje?hoje:st.dia, inicio:null, encaixe:false};
+  const el = abrirSheet(`<h2>Marcar horário para um cliente</h2>
+    <p class="note" style="margin-top:-4px">Para quem prefere marcar com você, por telefone ou pessoalmente.</p>
+    <label for="mcn">Nome do cliente</label><input id="mcn" autocomplete="off" placeholder="Digite o nome (ou o WhatsApp)">
+    <div id="mcSug"></div>
+    <label for="mcz">WhatsApp (opcional)</label><input id="mcz" type="tel" inputmode="tel" placeholder="22999999999">
+    <p class="note" style="margin:4px 0 0">Sem WhatsApp o horário fica marcado normalmente, só não dá para mandar lembrete.</p>
+    <label>Serviço</label><div class="chips" id="mcS">${sv.map(s=>`<button type="button" class="chip" data-s="${esc(s.id)}">${esc(s.nome)}${s.preco?` · ${brl(s.preco).replace(",00","")}`:""}</button>`).join("")}</div>
+    ${bs.length>1?`<label>Barbeiro</label><div class="chips" id="mcB">${bs.map(b=>`<button type="button" class="chip" data-b="${esc(b.id)}">${esc(b.nome)}</button>`).join("")}</div>`:""}
+    <label for="mcd">Dia <span class="note" style="font-weight:400">(até 3 meses)</span></label><input id="mcd" type="date" min="${hoje}" max="${max}" value="${f.dia}">
+    <label>Horário</label><div id="mcH" class="chips"></div>
+    <label class="check"><input type="checkbox" id="mcE"> Encaixe (escolher qualquer horário, mesmo fora da agenda)</label>
+    <div id="mcEx" style="display:none"><input id="mch" type="time" step="300" value="10:00"></div>
+    <label class="check"><input type="checkbox" id="mcZ" checked> Depois de salvar, mandar a confirmação no WhatsApp do cliente</label>`,
+  async el => {
+    f.nome = val(el,"mcn"); f.whatsapp = val(el,"mcz");
+    if(!f.nome) throw new Error("Informe o nome do cliente.");
+    const dig=f.whatsapp.replace(/\D/g,""); if(dig && dig.length<10) throw new Error("Confira o WhatsApp (DDD + número).");
+    if(!f.servico_id || !f.barbeiro_id) throw new Error("Escolha o serviço e o barbeiro.");
+    if(!f.dia || f.dia<hoje || f.dia>max) throw new Error("Escolha um dia entre hoje e os próximos 3 meses.");
+    if(f.encaixe){ const h=val(el,"mch"); if(!h) throw new Error("Escolha o horário do encaixe."); f.inicio=new Date(`${f.dia}T${h}:00-03:00`).toISOString(); }
+    if(!f.inicio) throw new Error("Escolha um horário.");
+    await st.api.marcar(st.bid, f);
+    st.dia = f.dia;
+    const sN = sv.find(s=>s.id===f.servico_id)?.nome, bN = bs.find(b=>b.id===f.barbeiro_id)?.nome;
+    const quando = new Date(f.inicio).toLocaleString("pt-BR",{timeZone:TZ,weekday:"long",day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"});
+    if(el.querySelector("#mcZ").checked && dig){
+      const msg=`Olá, ${f.nome.split(" ")[0]}! Seu horário na ${st.base.barbearia.nome} está marcado: ${sN}${bs.length>1?` com ${bN}`:""}, ${quando}.${st.base.barbearia.endereco?`\nEndereço: ${st.base.barbearia.endereco}`:""}\nSe precisar remarcar, é só me chamar aqui. Até lá!`;
+      window.open(zapLink(dig.length<=11?"55"+dig:dig, msg), "_blank");
+    }
+    setTimeout(()=>toast(`Marcado: ${f.nome.split(" ")[0]}, ${quando}`), 300);
+  });
+  const $n=el.querySelector("#mcn"), $z=el.querySelector("#mcz"), $sug=el.querySelector("#mcSug"), $h=el.querySelector("#mcH");
+  const marcarChips = () => {
+    el.querySelectorAll("[data-s]").forEach(b=>b.classList.toggle("sel", b.dataset.s===f.servico_id));
+    el.querySelectorAll("[data-b]").forEach(b=>{ b.classList.toggle("sel", b.dataset.b===f.barbeiro_id); b.disabled=!faz(b.dataset.b,f.servico_id); b.style.opacity=b.disabled?.4:1; });
+  };
+  let pedido=0;
+  const carregar = async () => {
+    f.inicio=null; marcarChips(); if(f.encaixe){ $h.innerHTML=""; return; }
+    if(!f.dia){ $h.innerHTML=`<p class="note">Escolha o dia.</p>`; return; }
+    const meu=++pedido; $h.innerHTML=`<p class="note">Carregando horários…</p>`;
+    try{ const l = await st.api.livres(f.barbeiro_id, f.servico_id, f.dia); if(meu!==pedido) return;
+      $h.innerHTML = l.length ? l.map(i=>`<button type="button" class="chip" data-h="${esc(i)}">${new Date(i).toLocaleTimeString("pt-BR",{timeZone:TZ,hour:"2-digit",minute:"2-digit"})}</button>`).join("")
+        : `<p class="note">Nenhum horário livre nesse dia. Tente outro dia, outro barbeiro ou marque como encaixe.</p>`;
+      $h.querySelectorAll("[data-h]").forEach(b=>b.onclick=()=>{ f.inicio=b.dataset.h; $h.querySelectorAll("[data-h]").forEach(x=>x.classList.toggle("sel",x===b)); });
+    }catch(e){ if(meu===pedido) $h.innerHTML=`<div class="err">${esc(e.message||"Não foi possível carregar os horários.")}</div>`; }
+  };
+  el.querySelectorAll("[data-s]").forEach(b=>b.onclick=()=>{ f.servico_id=b.dataset.s; if(!faz(f.barbeiro_id,f.servico_id)){ const o=bs.find(x=>faz(x.id,f.servico_id)); if(o) f.barbeiro_id=o.id; } carregar(); });
+  el.querySelectorAll("[data-b]").forEach(b=>b.onclick=()=>{ f.barbeiro_id=b.dataset.b; carregar(); });
+  el.querySelector("#mcd").onchange=e=>{ f.dia=e.target.value; carregar(); };
+  el.querySelector("#mcE").onchange=e=>{ f.encaixe=e.target.checked; el.querySelector("#mcEx").style.display=f.encaixe?"":"none"; carregar(); };
+  let tmr;
+  $n.oninput=()=>{ f.cliente_id=null; clearTimeout(tmr); const q=$n.value.trim(); if(q.length<2){ $sug.innerHTML=""; return; }
+    tmr=setTimeout(async()=>{ try{ const l=await st.api.buscarClientes(st.bid,q);
+      $sug.innerHTML = l.length ? `<div class="chips" style="margin-top:6px">${l.map(c=>`<button type="button" class="chip" data-c="${esc(c.id)}" data-cn="${esc(c.nome||"")}" data-cz="${esc(c.whatsapp||"")}">👤 ${esc(c.nome||"Sem nome")}${c.whatsapp?` · ${esc(String(c.whatsapp).slice(-4))}`:""}</button>`).join("")}</div>` : "";
+      $sug.querySelectorAll("[data-c]").forEach(b=>b.onclick=()=>{ f.cliente_id=b.dataset.c; $n.value=b.dataset.cn; const z=b.dataset.cz.replace(/^55/,""); $z.value=z; $sug.innerHTML=""; });
+    }catch(e){} }, 250); };
+  $z.oninput=()=>{ if(f.cliente_id && !$z.value) f.cliente_id=null; };
+  carregar();
+}
+
 function formNova(){
   abrirSheet(`<h2>Nova barbearia</h2>
     <label for="nn">Nome da barbearia</label><input id="nn" placeholder="Ex.: Barbearia do Zé">
@@ -1442,6 +1531,7 @@ function bind(){
   const lj=$.querySelector("[data-loja]"); if(lj) lj.onclick=formLoja;
   const sn=$.querySelector("[data-senha]"); if(sn) sn.onclick=formSenha;
   const bq=$.querySelector("[data-bloquear]"); if(bq) bq.onclick=formBloqueio;
+  const mc=$.querySelector("[data-marcar]"); if(mc) mc.onclick=()=>formMarcar();
   $.querySelectorAll("[data-desbloq]").forEach(b=>b.onclick=async()=>{ b.disabled=true; try{ await st.api.removerBloqueio(b.dataset.desbloq); await recarregar(); toast("Horário liberado"); }catch(e){ toast("Não foi possível desbloquear."); b.disabled=false; } });
   const nv=$.querySelector("[data-nova]"); if(nv) nv.onclick=formNova;
   const nvd=$.querySelector("[data-novovend]"); if(nvd) nvd.onclick=formVendedor;
