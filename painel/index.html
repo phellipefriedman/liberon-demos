@@ -110,6 +110,11 @@
   .day{flex:0 0 58px;scroll-snap-align:start;background:var(--card);border:1.5px solid var(--line);border-radius:12px;padding:8px 0;text-align:center}
   .day .w{font-size:11px;color:var(--muted);text-transform:uppercase}.day .d{font-size:19px;font-weight:700}
   .day.sel{border-color:var(--accent);background:#2a2216}
+  .day{flex-basis:66px}.day .m{font-size:10px;color:var(--muted);text-transform:uppercase}.day.passado{opacity:.55}
+  .day .qt{font-size:9.5px;margin-top:3px;color:var(--accent);font-weight:700;line-height:1.1}.day .qt.zero{color:var(--muted);font-weight:400}
+  .day.outra{position:relative;border-style:dashed}.day.outra input{position:absolute;inset:0;opacity:0;width:100%;height:100%}
+  .diasnav{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:11.5px;color:var(--muted);margin:2px 0 10px}
+  .diasnav .lnk{background:none;border:0;color:var(--accent);font-weight:600;font-size:12.5px;padding:4px 0;cursor:pointer}
   .kpis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:14px 0}
   .kpi{background:var(--card);border-radius:12px;padding:12px}
   .kpi b{display:block;font-size:22px;white-space:nowrap}.kpi span{font-size:12px;color:var(--muted)}
@@ -262,6 +267,7 @@ function apiDemo(){
     async marcarComissaoPaga(id){ D.com.find(c=>c.id===id).status="paga"; },
     async bloqueios(_, dia){ const a=new Date(`${dia}T00:00:00-03:00`), b=new Date(`${addDias(dia,1)}T00:00:00-03:00`);
       return (D.bloq||[]).filter(x=>new Date(x.inicio)<b && new Date(x.fim)>a); },
+    async contagem(_, de, ate){ const c={}; D.ag.forEach(a=>{ if(!["marcado","confirmado","concluido"].includes(a.status)) return; const d=new Intl.DateTimeFormat("en-CA",{timeZone:TZ}).format(new Date(a.inicio)); if(d>=de&&d<=ate) c[d]=(c[d]||0)+1; }); return c; },
     async buscarClientes(_, q){ q=q.toLowerCase(); const vistos=new Map();
       [...D.ag.map(a=>({id:a.cliente_id,nome:a.clientes.nome,whatsapp:a.clientes.whatsapp})), ...D.retorno.map(r=>({id:r.cliente_id,nome:r.nome,whatsapp:r.whatsapp}))]
         .forEach(c=>{ if(!vistos.has(c.id) && ((c.nome||"").toLowerCase().includes(q) || (c.whatsapp||"").includes(q.replace(/\D/g,"")||"#"))) vistos.set(c.id,c); });
@@ -367,6 +373,9 @@ function apiReal(sb){
     async sair(){ await sb.auth.signOut(); },
     async bloqueios(bid, dia){ return ok(await t.from("bloqueios").select("id,barbeiro_id,inicio,fim,motivo,barbeiros(nome)").eq("barbearia_id",bid)
       .lt("inicio",`${addDias(dia,1)}T00:00:00-03:00`).gt("fim",`${dia}T00:00:00-03:00`).order("inicio")); },
+    async contagem(bid, de, ate){ const l=ok(await t.from("agendamentos").select("inicio,barbeiro_id").eq("barbearia_id",bid).in("status",["marcado","confirmado","concluido"])
+        .gte("inicio",`${de}T00:00:00-03:00`).lt("inicio",`${addDias(ate,1)}T00:00:00-03:00`).limit(5000));
+      const c={}; l.forEach(a=>{ const d=new Intl.DateTimeFormat("en-CA",{timeZone:TZ}).format(new Date(a.inicio)); c[d]=(c[d]||0)+1; }); return c; },
     async buscarClientes(bid, q){ const dig=q.replace(/\D/g,""); const nome=q.replace(/[%,()]/g,"").trim();
       let r=t.from("clientes").select("id,nome,whatsapp").eq("barbearia_id",bid).limit(6);
       r = dig.length>=3 ? r.or(`nome.ilike.%${nome}%,whatsapp.ilike.%${dig}%`) : r.ilike("nome",`%${nome}%`);
@@ -494,6 +503,7 @@ async function recarregar(){
   [st.ag, st.retorno, st.lembretes, st.espera, st.aniv] = await Promise.all([st.api.agenda(st.bid, st.dia), st.api.retorno(st.bid), st.api.lembretes(st.bid),
      st.api.espera(st.bid), st.api.aniversariantes(st.bid)]);
   st.bloq = await st.api.bloqueios(st.bid, st.dia);
+  try{ st.cont = await st.api.contagem(st.bid, addDias(hojeISO(),-7), addDias(hojeISO(),90)); }catch(e){ st.cont = st.cont||{}; }
   st.fid = await st.api.fidelidade(st.bid, [...new Set(st.ag.map(a=>a.cliente_id).filter(Boolean))]);
   if(st.aba==="resultados") st.res = await st.api.resultados(st.bid, st.mes);
   if(st.aba==="link"){ try{ st.ind = await st.api.meuIndicador(st.bid); }catch(e){ st.ind = null; } }
@@ -554,7 +564,7 @@ function render(){
 const tab = (id, nome, svg, n) => `<button data-aba="${id}" class="${st.aba===id?"sel":""}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${svg}</svg><span>${nome}${n?`<span class="badge">${n}</span>`:""}</span></button>`;
 
 function vAgenda(){
-  const dias = Array.from({length:10},(_,i)=>addDias(addDias(hojeISO(),-2),i));
+  const dias = Array.from({length:98},(_,i)=>addDias(addDias(hojeISO(),-7),i));
   if(!dias.includes(st.dia)){ dias.push(st.dia); dias.sort(); }
   const lista = st.ag.filter(a => st.filtro==="todos" || a.barbeiro_id===st.filtro);
   const ativos = lista.filter(a=>a.status!=="cancelado");
@@ -562,7 +572,10 @@ function vAgenda(){
   return `
   ${cartaoPush()}
   <div class="days" id="days">${dias.map(d=>{ const dt=new Date(d+"T12:00:00");
-    return `<button class="day ${d===st.dia?"sel":""}" data-dia="${d}"><div class="w">${d===hojeISO()?"Hoje":DIAS[dt.getDay()]}</div><div class="d">${dt.getDate()}</div></button>`;}).join("")}</div>
+    const n=(st.cont||{})[d]||0, m=dt.toLocaleDateString("pt-BR",{month:"short"}).replace(".","");
+    return `<button class="day ${d===st.dia?"sel":""} ${d<hojeISO()?"passado":""}" data-dia="${d}"><div class="w">${d===hojeISO()?"Hoje":DIAS[dt.getDay()]}</div><div class="d">${dt.getDate()}</div><div class="m">${m}</div><div class="qt ${n?"":"zero"}">${n?`${n} ${n>1?"marcados":"marcado"}`:"livre"}</div></button>`;}).join("")}
+    <label class="day outra"><div class="w">Ir para</div><div class="d">📅</div><div class="m">data</div><input type="date" id="irData" min="${addDias(hojeISO(),-365)}" max="${addDias(hojeISO(),90)}" aria-label="Ir para uma data"></label></div>
+  <div class="diasnav"><button class="lnk" data-irhoje>Hoje</button><span>Deslize para ver até 3 meses à frente</span><button class="lnk" data-proxlivre>Próximo agendamento →</button></div>
   <div class="kpis">
     <div class="kpi"><b>${ativos.length}</b><span>agendados</span></div>
     <div class="kpi"><b>${lista.filter(a=>a.status==="faltou").length}</b><span>faltas</span></div>
@@ -1341,7 +1354,8 @@ function formMarcar(){
     <label for="mcd">Dia <span class="note" style="font-weight:400">(até 3 meses)</span></label><input id="mcd" type="date" min="${hoje}" max="${max}" value="${f.dia}">
     <label>Horário</label><div id="mcH" class="chips"></div>
     <label class="check"><input type="checkbox" id="mcE"> Encaixe (escolher qualquer horário, mesmo fora da agenda)</label>
-    <div id="mcEx" style="display:none"><input id="mch" type="time" step="300" value="10:00"></div>
+    <div id="mcEx" style="display:none"><div class="grid2"><div><label for="mchH">Hora</label><select class="f" id="mchH">${Array.from({length:17},(_,i)=>i+6).map(h=>`<option ${h===10?"selected":""}>${String(h).padStart(2,"0")}</option>`).join("")}</select></div>
+      <div><label for="mchM">Minutos</label><select class="f" id="mchM">${Array.from({length:12},(_,i)=>i*5).map(m=>`<option>${String(m).padStart(2,"0")}</option>`).join("")}</select></div></div></div>
     <label class="check"><input type="checkbox" id="mcZ" checked> Depois de salvar, mandar a confirmação no WhatsApp do cliente</label>`,
   async el => {
     f.nome = val(el,"mcn"); f.whatsapp = val(el,"mcz");
@@ -1349,7 +1363,7 @@ function formMarcar(){
     const dig=f.whatsapp.replace(/\D/g,""); if(dig && dig.length<10) throw new Error("Confira o WhatsApp (DDD + número).");
     if(!f.servico_id || !f.barbeiro_id) throw new Error("Escolha o serviço e o barbeiro.");
     if(!f.dia || f.dia<hoje || f.dia>max) throw new Error("Escolha um dia entre hoje e os próximos 3 meses.");
-    if(f.encaixe){ const h=val(el,"mch"); if(!h) throw new Error("Escolha o horário do encaixe."); f.inicio=new Date(`${f.dia}T${h}:00-03:00`).toISOString(); }
+    if(f.encaixe){ const h=val(el,"mchH")+":"+val(el,"mchM"); f.inicio=new Date(`${f.dia}T${h}:00-03:00`).toISOString(); }
     if(!f.inicio) throw new Error("Escolha um horário.");
     await st.api.marcar(st.bid, f);
     st.dia = f.dia;
@@ -1505,6 +1519,10 @@ function bind(){
     if(st.aba==="resultados"){ st.res=await st.api.resultados(st.bid, st.mes); render(); }
     if(st.aba==="link" && st.ind===undefined){ try{ st.ind=await st.api.meuIndicador(st.bid); }catch(e){ st.ind=null; } render(); } });
   $.querySelectorAll("[data-dia]").forEach(b=>b.onclick=async()=>{ st.dia=b.dataset.dia; await recarregar(); });
+  const ir=$.querySelector("#irData"); if(ir){ ir.onchange=async()=>{ if(ir.value){ st.dia=ir.value; await recarregar(); } }; ir.parentElement.onclick=()=>{ try{ ir.showPicker(); }catch(e){} }; }
+  const ih=$.querySelector("[data-irhoje]"); if(ih) ih.onclick=async()=>{ st.dia=hojeISO(); await recarregar(); };
+  const pl=$.querySelector("[data-proxlivre]"); if(pl) pl.onclick=async()=>{ const prox=Object.keys(st.cont||{}).filter(d=>d>st.dia).sort()[0];
+    if(!prox){ toast("Nenhum agendamento depois deste dia (até 3 meses)."); return; } st.dia=prox; await recarregar(); };
   $.querySelectorAll("[data-f]").forEach(b=>b.onclick=()=>{ st.filtro=b.dataset.f; render(); });
   $.querySelectorAll("[data-st]").forEach(b=>b.onclick=async()=>{
     b.disabled=true; try{ await st.api.status(b.dataset.id, b.dataset.st); await recarregar();
